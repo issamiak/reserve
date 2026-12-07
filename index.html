@@ -6,6 +6,8 @@
   Version 2.3 (décembre 2026) : paiements séparés par département (et par corps), date et montant réellement reçus,
     paiement groupé, relevé mois par mois / jour par jour (impression, PDF, tableur), relances dans le mail RH,
     sauvegarde complète. Format de données compatible : seuls des champs facultatifs sont ajoutés (payeLe, montantRecu, reclame).
+  Version 2.3.1 : les mises à jour arrivent toutes seules sur le téléphone (nouveau service-worker.js, réseau d'abord),
+    plus besoin de supprimer et réinstaller l'appli. Bouton « Vérifier les mises à jour » dans Aide.
   Contact : i.akezdaw@gmail.com
 -->
 <html lang="fr">
@@ -798,7 +800,8 @@
       <div style="text-align:center; padding:16px 0 8px;">
         <div style="font-size:14px; font-weight:700; color:var(--encre);">Made by Sam</div>
         <div style="font-size:13px; color:var(--slate); margin-top:2px;">Issam Akezdaw — i.akezdaw@gmail.com</div>
-        <div style="font-size:13px; color:var(--slate); margin-top:6px;" id="app-version">Planning RO version 2.3</div>
+        <div style="font-size:13px; color:var(--slate); margin-top:6px;" id="app-version">Planning RO version 2.3.1</div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="forceUpdate()">Vérifier les mises à jour</button>
       </div>
     </div>
   </div>
@@ -1794,7 +1797,7 @@ async function refreshWeather(){
 }
 
 /* ===================== v2 : accueil, agenda, rappel ===================== */
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.3.1';
 
 function hm(t){ if(!t) return ''; const p = t.split(':'); return String(+p[0]) + 'h' + (p[1] === '00' ? '' : p[1]); }
 function hmRange(e){ return (e.debut && e.fin) ? hm(e.debut) + ' – ' + hm(e.fin) : 'Horaires à préciser'; }
@@ -3093,10 +3096,47 @@ loadData();
 document.body.dataset.screen = 'accueil';
 maybeReminder();
 
-if('serviceWorker' in navigator){
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+/* ---------- Mises à jour (v2.3.1) ----------
+   Avant : le téléphone gardait l'ancienne version, il fallait supprimer l'appli (et donc perdre ses données).
+   Maintenant : à chaque ouverture (et à chaque retour dans l'appli), on demande au serveur s'il y a une nouvelle version.
+   Si oui, elle s'installe et la page se recharge toute seule, sauf si un formulaire est ouvert (alors un bandeau le propose). */
+let swReloading = false;
+function swCheckForUpdate(){
+  if(!('serviceWorker' in navigator)) return Promise.resolve(null);
+  return navigator.serviceWorker.getRegistration().then(reg => reg ? reg.update().then(() => reg).catch(() => reg) : null).catch(() => null);
+}
+function busyEditing(){
+  return document.getElementById('sheet').classList.contains('show') || document.getElementById('dlg-overlay').classList.contains('show');
+}
+function showUpdateReady(){
+  if(!busyEditing()){ swReloading = true; location.reload(); return; }
+  const host = document.querySelector('#screen-accueil .tricolor');
+  if(document.getElementById('update-banner') || !host) return;
+  const b = document.createElement('div');
+  b.id = 'update-banner'; b.className = 'banner banner-success';
+  b.innerHTML = 'Nouvelle version de l’appli installée. <b style="text-decoration:underline; cursor:pointer;" onclick="location.reload()">Recharger maintenant</b>';
+  host.insertAdjacentElement('afterend', b);
+  showToast('Nouvelle version prête : rechargez quand vous avez fini');
+}
+function forceUpdate(){
+  showToast('Recherche d’une mise à jour…');
+  swCheckForUpdate().then(reg => {
+    if(reg && reg.waiting) reg.waiting.postMessage('skipWaiting');
+    setTimeout(() => { swReloading = true; location.reload(); }, 900);
   });
+}
+if('serviceWorker' in navigator){
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(!hadController || swReloading) return;
+    showUpdateReady();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
+      .then(reg => { reg.update().catch(() => {}); })
+      .catch(() => {});
+  });
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') swCheckForUpdate(); });
 }
 
 </script>
