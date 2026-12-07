@@ -3,6 +3,9 @@
   Planning RO — Suivi de réserve opérationnelle (Police Nationale / Gendarmerie)
   Créé par Issam Akezdaw ("Sam")
   Version 2.2 (novembre 2026) : nouvel accueil, agenda, rappel, heures au-delà de 7 h, mail à la RH. Même format de données que la version 1.
+  Version 2.3 (décembre 2026) : paiements séparés par département (et par corps), date et montant réellement reçus,
+    paiement groupé, relevé mois par mois / jour par jour (impression, PDF, tableur), relances dans le mail RH,
+    sauvegarde complète. Format de données compatible : seuls des champs facultatifs sont ajoutés (payeLe, montantRecu, reclame).
   Contact : i.akezdaw@gmail.com
 -->
 <html lang="fr">
@@ -457,6 +460,74 @@
   .mail-body{ padding:12px; font-size:14px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; max-height:340px; overflow-y:auto; color:var(--texte); }
   .mail-btns{ display:flex; gap:8px; flex-wrap:wrap; }
   .mail-btns .btn{ flex:1 1 150px; }
+
+  /* ---------- v2.3 : paiements par département, mois par mois, jour par jour ---------- */
+  .card-title small{ font-family:var(--corps); font-size:13px; font-weight:600; color:var(--slate); }
+  .payer-list{ display:flex; flex-direction:column; gap:8px; }
+  .payer-row{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--paper); border:1px solid var(--gris-bord); border-left:5px solid var(--police); border-radius:var(--r-sm); padding:12px; cursor:pointer; color:inherit; font-size:inherit; }
+  .payer-row.corps-gendarmerie{ border-left-color:var(--gendarmerie); }
+  .payer-row.sel{ outline:2px solid var(--bleu); outline-offset:-1px; background:var(--bleu-clair-bg); }
+  .payer-row:active{ transform:scale(.99); }
+  .pr-main{ flex:1; min-width:0; }
+  .pr-name{ font-weight:800; color:var(--encre); font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; overflow-wrap:anywhere; }
+  .pr-sub{ font-size:13px; color:var(--slate); margin-top:2px; }
+  .pr-bar{ height:6px; background:var(--gris-fond); border-radius:3px; overflow:hidden; margin-top:8px; }
+  .pr-bar > span{ display:block; height:100%; background:var(--vert); }
+  .pr-right{ text-align:right; flex-shrink:0; }
+  .pr-due{ font-family:var(--display); font-size:24px; font-weight:700; color:var(--rouge); line-height:1; white-space:nowrap; }
+  .pr-due.ok{ color:var(--vert); }
+  .pr-due.unk{ color:var(--jaune-texte); }
+  .pr-due-l{ font-size:12px; color:var(--slate); margin-top:3px; }
+  .payer-total{ display:flex; justify-content:space-between; gap:6px 12px; flex-wrap:wrap; font-size:13.5px; color:var(--slate); margin-top:12px; padding-top:10px; border-top:1px solid var(--gris-bord); }
+  .payer-total b{ color:var(--encre); }
+  .pd-figs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pd-fig{ background:var(--gris-fond); border-radius:var(--r-sm); padding:10px 12px; }
+  .pd-fig .n{ font-family:var(--display); font-size:26px; font-weight:700; color:var(--encre); line-height:1.05; white-space:nowrap; }
+  .pd-fig .l{ font-size:12.5px; color:var(--slate); margin-top:3px; line-height:1.3; }
+  .pd-fig.ok{ background:var(--vert-bg); } .pd-fig.ok .n{ color:var(--vert); }
+  .pd-fig.due{ background:var(--rouge-bg); } .pd-fig.due .n{ color:var(--rouge); }
+  .pd-note{ font-size:13px; color:var(--slate); margin-top:8px; line-height:1.45; }
+  .pd-h{ font-family:var(--display); font-size:19px; font-weight:700; color:var(--encre); margin:18px 0 4px; }
+  .mtab{ border-top:1px solid var(--gris-bord2); }
+  .mgrid{ display:grid; grid-template-columns:minmax(72px,1.4fr) .8fr .9fr 1.2fr; gap:6px; align-items:center; padding:11px 2px; font-size:14px; color:var(--texte); }
+  .mgrid.head{ font-size:12.5px; font-weight:700; color:var(--slate); padding:8px 2px; border-bottom:1px solid var(--gris-bord); }
+  .mgrid > :nth-child(n+2){ text-align:right; }
+  .mdet{ border-bottom:1px solid var(--gris-bord); }
+  .mdet > summary{ list-style:none; cursor:pointer; display:block; }
+  .mdet > summary::-webkit-details-marker{ display:none; }
+  .mdet > summary:active{ background:var(--gris-fond); }
+  .m-mois{ font-weight:800; color:var(--encre); text-transform:capitalize; }
+  .m-mois::before{ content:'▸ '; color:var(--bleu); }
+  .mdet[open] .m-mois::before{ content:'▾ '; }
+  .m-sub{ display:block; font-size:12px; color:var(--slate); font-weight:500; text-transform:none; }
+  .m-reste{ font-weight:800; color:var(--rouge); white-space:nowrap; }
+  .m-reste.ok{ color:var(--vert); }
+  .mdays{ padding:0 0 12px; }
+  .dayrow{ display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px dashed var(--gris-bord); }
+  .dr-date{ width:44px; flex-shrink:0; font-family:var(--display); text-align:center; line-height:1; color:var(--encre); }
+  .dr-date b{ display:block; font-size:22px; }
+  .dr-date span{ font-size:12.5px; color:var(--slate); font-weight:600; text-transform:capitalize; }
+  .dr-main{ flex:1; min-width:0; }
+  .dr-l1{ font-size:14px; font-weight:700; color:var(--encre); }
+  .dr-l2{ font-size:13px; color:var(--slate); overflow-wrap:anywhere; }
+  .dr-right{ display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0; }
+  .dr-amt{ font-family:var(--display); font-size:19px; font-weight:700; color:var(--encre); white-space:nowrap; }
+  .pay-chip{ border:1px solid var(--jaune-bd); border-radius:999px; padding:5px 10px; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; background:var(--jaune-bg); color:var(--jaune-texte); min-height:32px; }
+  .pay-chip.paid{ background:var(--vert-bg); color:var(--vert); border-color:var(--vert-bd); }
+  .pay-chip.partial{ background:var(--rouge-bg); color:var(--rouge); border-color:var(--rouge-bd); }
+  .m-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .m-actions .btn{ flex:1 1 200px; }
+  .pd-actions{ display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+  .pay-expected{ background:var(--gris-fond); border-radius:var(--r-sm); padding:10px 12px; margin-top:12px; font-size:14px; line-height:1.45; }
+  .dlg-field{ margin-top:12px; }
+  .bp-list{ max-height:40vh; overflow-y:auto; border:1px solid var(--gris-bord); border-radius:var(--r-sm); margin-top:12px; }
+  .bp-month{ font-size:12.5px; font-weight:800; color:var(--slate); background:var(--gris-fond); padding:6px 12px; text-transform:capitalize; }
+  label.bp-item{ display:flex; align-items:center; gap:10px; padding:10px 12px; margin:0; border-top:1px solid var(--gris-bord); font-size:14px; color:var(--texte); font-weight:500; cursor:pointer; }
+  label.bp-item input{ width:22px; height:22px; min-height:0; padding:0; margin:0; flex:0 0 auto; accent-color:var(--plein-vert); }
+  label.bp-item span{ flex:1; min-width:0; }
+  label.bp-item b{ white-space:nowrap; color:var(--encre); }
+  .bp-total{ display:flex; justify-content:space-between; gap:10px; margin-top:10px; font-size:14px; }
+  .ms-depts{ display:block; font-size:12.5px; color:var(--texte); margin-top:4px; font-weight:500; }
   #print-area{ display:none; }
   @media print{
     #app, .fab, #sheet-overlay, #dlg-overlay, #toast{ display:none !important; }
@@ -471,6 +542,16 @@
     #print-area .num{ text-align:right; white-space:nowrap; }
     #print-area tfoot td{ font-weight:700; }
     #print-area .pr-total{ font:700 13pt Arial, sans-serif; text-align:right; margin-top:12pt; }
+    #print-area thead{ display:table-header-group; }
+    #print-area tr{ page-break-inside:avoid; break-inside:avoid; }
+    #print-area .pr-month td{ background:#eef1f7; font-weight:700; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #print-area .pr-sub td{ font-weight:700; }
+    #print-area .pr-np{ font-weight:700; }
+    #print-area .pr-totaux{ margin-top:16pt; border:1.5px solid #000; padding:8pt 10pt; page-break-inside:avoid; }
+    #print-area .pr-totaux div{ display:flex; justify-content:space-between; font-size:12pt; padding:2pt 0; }
+    #print-area .pr-totaux .big{ font-weight:700; font-size:14pt; border-top:1px solid #000; margin-top:4pt; padding-top:5pt; }
+    #print-area .pr-foot{ font-size:9.5pt; color:#333; margin-top:10pt; }
+    #print-area .pr-sign{ margin-top:24pt; display:flex; justify-content:space-between; font-size:11pt; page-break-inside:avoid; }
     @page{ margin:15mm; }
   }
 </style>
@@ -623,59 +704,51 @@
     <div class="screen-title">Paiements</div>
     <div class="content">
       <div class="toolbar" style="padding:0 0 10px;">
-        <div class="screen-title" style="padding:0; font-size:14px;">Bilan</div>
+        <div class="screen-title" style="padding:0; font-size:14px;">Année</div>
         <div style="display:flex; align-items:center; gap:8px;">
-          <button class="cal-nav-btn" onclick="changeBilanYear(-1)">‹</button>
-          <span id="bilan-year-label" style="font-weight:800; font-size:14px; min-width:34px; text-align:center;"></span>
-          <button class="cal-nav-btn" onclick="changeBilanYear(1)">›</button>
+          <button class="cal-nav-btn" onclick="changeBilanYear(-1)" aria-label="Année précédente">‹</button>
+          <span id="bilan-year-label" style="font-weight:800; font-size:16px; min-width:44px; text-align:center;"></span>
+          <button class="cal-nav-btn" onclick="changeBilanYear(1)" aria-label="Année suivante">›</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title">Bilan financier</div>
-        <div id="bilan-summary"></div>
+        <div class="card-title">Par département</div>
+        <p class="card-note">Chaque département, et chaque corps, règle ses propres vacations. Touchez une ligne pour voir son détail mois par mois et jour par jour.</p>
+        <div id="payer-overview"></div>
       </div>
 
+      <div id="payer-detail"></div>
+
       <div class="card" id="extra-card">
-        <div class="card-title">Heures au-delà de 7 h</div>
+        <div class="card-title">Heures au-delà de 7 h <small id="extra-card-sub"></small></div>
         <div class="regle"><b>Comment l'appli compte.</b> Une vacation est payée pour 7 h. Quand elle dure plus longtemps, les heures en plus sont mises de côté, par corps et par département. Dès que le compte atteint 7 h, cela fait <b>1 journée en plus</b>, au même tarif qu'une vacation.
           <span class="attn"><b>À faire confirmer par votre RH.</b> Les textes publics fixent la vacation à 7 h (12 h 08 au maximum) et son montant, mais ne disent pas comment les heures en plus sont payées. Le mail ci-dessous leur pose la question, avec le détail.</span></div>
         <div id="bonus-days-box"></div>
       </div>
 
-      <div class="card" id="dept-card" style="display:none;">
-        <div class="card-title">Argent dû par département</div>
-        <p style="font-size:13px; color:var(--slate); margin:0 0 12px;">Chaque département règle uniquement les missions faites sur son territoire.</p>
-        <div id="dept-breakdown"></div>
-      </div>
-
       <div class="card" id="mail-card">
-        <div class="card-title">Mail à la RH</div>
-        <p class="card-note">Vos vacations effectuées et pas encore payées, et vos heures au-delà de 7 h, dans un mail prêt à partir. Vérifiez-le avant d'envoyer.</p>
-        <div id="report-depts"></div>
+        <div class="card-title">Mail à la RH <small id="mail-card-sub"></small></div>
+        <p class="card-note">Ce que ce département vous doit encore (vacations non réglées, réglées en partie, heures au-delà de 7 h), avec le récapitulatif mois par mois, dans un mail prêt à partir. Vérifiez-le avant d'envoyer.</p>
         <div id="report-preview"></div>
         <div id="report-btns">
           <div class="mail-btns">
             <button class="btn btn-primary" onclick="emailReport()">Ouvrir dans ma messagerie</button>
             <button class="btn btn-ghost" onclick="copyReport()">Copier le texte</button>
           </div>
-          <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="printReleve()">Relevé en tableau, à imprimer ou enregistrer en PDF</button>
+          <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="printReleve()">Relevé détaillé à joindre (imprimer ou PDF)</button>
+          <button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="markReportSent()">✓ J’ai envoyé ce mail : noter la date</button>
         </div>
-        <div id="report-last-sent" style="color:var(--slate); margin-top:10px; text-align:center;"></div>
+        <div id="report-last-sent" style="color:var(--slate); margin-top:10px; text-align:center; font-size:13.5px;"></div>
       </div>
 
       <div class="card">
-        <div class="card-title">Rapport mois par mois</div>
-        <p style="font-size:13px; color:var(--slate); margin:0 0 10px;">Utile pour repérer un mois où l'administration n'a pas encore réglé une vacation effectuée. Les journées en plus (heures au-delà de 7 h) sont ajoutées en bas, séparément, car elles ne sont pas liées à un mois précis.</p>
-        <div id="bilan-monthly"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Activité de l'année</div>
+        <div class="card-title">Activité de l'année <small>tous départements</small></div>
         <div class="trend-chart" id="trend-chart"></div>
       </div>
 
       <div class="card">
-        <div class="card-title">Répartition</div>
+        <div class="card-title">Répartition <small>tous départements</small></div>
         <div id="corps-compare" style="margin-bottom:14px;"></div>
         <div id="bilan-types"></div>
       </div>
@@ -725,7 +798,7 @@
       <div style="text-align:center; padding:16px 0 8px;">
         <div style="font-size:14px; font-weight:700; color:var(--encre);">Made by Sam</div>
         <div style="font-size:13px; color:var(--slate); margin-top:2px;">Issam Akezdaw — i.akezdaw@gmail.com</div>
-        <div style="font-size:13px; color:var(--slate); margin-top:6px;" id="app-version">Planning RO version 2.2</div>
+        <div style="font-size:13px; color:var(--slate); margin-top:6px;" id="app-version">Planning RO version 2.3</div>
       </div>
     </div>
   </div>
@@ -811,12 +884,19 @@
             <button type="button" class="sel-annulee" onclick="setStatut('annulee')">Annulée</button>
           </div>
           <div class="conditional-block" id="paiement-block" style="display:none;">
-            <label for="f-montant">Montant en euros (laissez vide pour l'estimation automatique)</label>
+            <label for="f-montant">Montant attendu en euros (laissez vide pour l'estimation automatique)</label>
             <input id="f-montant" type="number" step="0.01" inputmode="decimal" placeholder="Ex : 80" style="margin-bottom:12px;">
             <label>Paiement</label>
             <div class="status-toggle">
               <button type="button" class="sel-non_paye" onclick="setPaiement('non_paye')">Pas encore payée</button>
-              <button type="button" class="sel-paye" onclick="setPaiement('paye')">Payée</button>
+              <button type="button" class="sel-paye" onclick="setPaiement('paye', true)">Payée</button>
+            </div>
+            <div id="paye-details" style="display:none; margin-top:12px;">
+              <div class="form-row2">
+                <div><label for="f-paye-le">Payée le</label><input id="f-paye-le" type="date"></div>
+                <div><label for="f-montant-recu">Montant reçu (€)</label><input id="f-montant-recu" type="number" step="0.01" inputmode="decimal" placeholder="= attendu"></div>
+              </div>
+              <div class="form-tip" style="margin:8px 0 0;">Vous avez reçu moins que prévu ? Indiquez le montant réel : la différence reste due et part dans le mail à la RH.</div>
             </div>
           </div>
         </div>
@@ -891,14 +971,10 @@ function loadData(){
   try{ entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }catch(e){ entries = []; }
   try{ habilitations = JSON.parse(localStorage.getItem(HABIL_KEY) || '[]'); }catch(e){ habilitations = []; }
   try{ profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); if(!profile) profile = {}; }catch(e){ profile = {}; }
+  if(!Array.isArray(entries)) entries = [];
+  if(!Array.isArray(habilitations)) habilitations = [];
 
-  document.getElementById('p-nom').value = profile.nom || '';
-  document.getElementById('p-matricule').value = profile.matricule || '';
-  document.getElementById('p-brigade').value = profile.brigade || '';
-  document.getElementById('p-ville').value = profile.ville || '';
-  document.getElementById('p-taux-gendarmerie').value = profile.tauxGendarmerie != null ? profile.tauxGendarmerie : '';
-  populateDeptSelect('p-departement', profile.departement);
-  fillProfileExtras();
+  fillProfileForm();
 
   if(localStorage.getItem('reserve_dark') === '1'){
     document.body.classList.add('dark');
@@ -923,6 +999,16 @@ function saveProfile(){
   try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); }catch(e){}
   renderAll();
   showToast('Profil enregistré');
+}
+/* Remplit tout le formulaire Profil (au chargement et après une restauration de sauvegarde). */
+function fillProfileForm(){
+  document.getElementById('p-nom').value = profile.nom || '';
+  document.getElementById('p-matricule').value = profile.matricule || '';
+  document.getElementById('p-brigade').value = profile.brigade || '';
+  document.getElementById('p-ville').value = profile.ville || '';
+  document.getElementById('p-taux-gendarmerie').value = profile.tauxGendarmerie != null ? profile.tauxGendarmerie : '';
+  populateDeptSelect('p-departement', profile.departement);
+  fillProfileExtras();
 }
 function fillProfileExtras(){
   const g = document.getElementById('p-grade');
@@ -976,11 +1062,16 @@ function setStatut(s){
   document.querySelector('.sel-' + s).classList.add('on');
   document.getElementById('paiement-block').style.display = (s === 'effectuee') ? 'block' : 'none';
 }
-function setPaiement(p){
+function setPaiement(p, fromUser){
   currentPaiement = p;
   document.querySelector('.sel-non_paye').classList.remove('on');
   document.querySelector('.sel-paye').classList.remove('on');
   document.querySelector('.sel-' + p).classList.add('on');
+  const det = document.getElementById('paye-details');
+  if(det) det.style.display = p === 'paye' ? 'block' : 'none';
+  /* date du jour proposée seulement quand on touche « Payée » soi-même (jamais inventée pour une ancienne vacation) */
+  const pl = document.getElementById('f-paye-le');
+  if(fromUser && p === 'paye' && pl && !pl.value) pl.value = toLocalISO(new Date());
 }
 function setCorps(c){
   currentCorps = c;
@@ -1017,7 +1108,7 @@ function closeSheet(){
 function closeSheetIfOverlay(ev){ if(ev.target.id === 'sheet-overlay') closeSheet(); }
 
 function clearForm(){
-  ['f-lieu','f-ville','f-date','f-debut','f-fin','f-notes','f-montant','f-pause'].forEach(id => document.getElementById(id).value = '');
+  ['f-lieu','f-ville','f-date','f-debut','f-fin','f-notes','f-montant','f-pause','f-paye-le','f-montant-recu'].forEach(id => document.getElementById(id).value = '');
   populateTypeSelect(null);
   populateDeptSelect('f-departement', profile.departement);
   setStatut('prevue'); setPaiement('non_paye'); setCorps('police');
@@ -1103,6 +1194,13 @@ function saveEntry(keepOpen){
 
   const payload = { type, date, lieu, ville, departement, debut, fin, statut: currentStatut, paiement: currentPaiement, corps: currentCorps, montant: montant ? parseFloat(montant) : null, notes };
   if(pause > 0) payload.pause = pause; else if(editingId) payload.pause = 0;
+  /* v2.3 : date du paiement et montant réellement reçu (facultatifs) */
+  if(currentStatut === 'effectuee' && currentPaiement === 'paye'){
+    const recuStr = document.getElementById('f-montant-recu').value;
+    const recu = recuStr !== '' ? parseFloat(recuStr) : null;
+    payload.payeLe = document.getElementById('f-paye-le').value || null;
+    payload.montantRecu = (recu != null && !isNaN(recu)) ? recu : null;
+  } else { payload.payeLe = null; payload.montantRecu = null; }
   const wasEditing = editingId;
   let saved = null, msg = '';
 
@@ -1121,6 +1219,7 @@ function saveEntry(keepOpen){
     saved = Object.assign({ id: 'v_' + Date.now() + Math.random().toString(36).slice(2,6), createdAt: Date.now() }, payload);
     entries.push(saved);
   }
+  if(saved) tidyPayment(saved);
   persist();
   renderAll();
   vibrate();
@@ -1158,6 +1257,8 @@ function editEntry(id){
   document.getElementById('f-notes').value = e.notes || '';
   document.getElementById('f-montant').value = e.montant != null ? e.montant : '';
   document.getElementById('f-pause').value = e.pause || '';
+  document.getElementById('f-paye-le').value = e.payeLe || '';
+  document.getElementById('f-montant-recu').value = (e.montantRecu != null && !isNaN(parseFloat(e.montantRecu))) ? e.montantRecu : '';
   setStatut(e.statut || 'prevue'); setPaiement(e.paiement || 'non_paye'); setCorps(e.corps || 'police');
   document.getElementById('form-tip').textContent = longDate(e.date).replace(/^./, c => c.toUpperCase()) + (e.agenda ? (e.agendaPerime ? ' · agenda à remettre à jour' : ' · déjà dans votre agenda') : '');
   document.getElementById('more-options').open = true;
@@ -1192,6 +1293,8 @@ function duplicateEntry(id){
   document.getElementById('f-notes').value = '';
   document.getElementById('f-montant').value = '';
   document.getElementById('f-pause').value = e.pause || '';
+  document.getElementById('f-paye-le').value = '';
+  document.getElementById('f-montant-recu').value = '';
   setStatut('prevue'); setPaiement('non_paye'); setCorps(e.corps || 'police');
   document.getElementById('form-tip').textContent = 'Copie de la vacation : choisissez la nouvelle date.';
   document.getElementById('more-options').open = false;
@@ -1296,7 +1399,7 @@ function gradeInfo(){ const g = GRADES.find(x => x[0] === profile.grade) || GRAD
 /* Zone de Paris ? D'abord le département de la vacation, sinon la ville, sinon le département du profil. */
 function isParisZone(e){
   const d = normalizeDept(e.departement || '');
-  if(/^\d+$/.test(d)) return IDF_DEPTS.includes(d);
+  if(d && DEPARTEMENTS_FR.some(x => x[0] === d)) return IDF_DEPTS.includes(d);
   const v = (e.ville || '').toLowerCase().trim();
   if(v && IDF_VILLES.includes(v)) return true;
   return IDF_DEPTS.includes(normalizeDept(profile.departement || ''));
@@ -1315,8 +1418,61 @@ function fmtH(h){
   const mins = Math.round(h * 60); const hh = Math.floor(mins / 60), mm = mins % 60;
   return hh + ' h' + (mm ? ' ' + String(mm).padStart(2,'0') : '');
 }
-function fmtEUR(n){ return n.toFixed(2).replace('.', ',') + ' €'; }
-function bucketDept(e){ return (e.departement && e.departement.trim()) || profile.departement || 'Département non précisé'; }
+function fmtEUR(n){ return (Math.round((+n || 0) * 100) / 100).toFixed(2).replace('.', ',') + ' €'; }
+/* montant arrondi pour l'affichage : 1 140 € (espace des milliers) */
+function fmtE0(n){ return Math.round(+n || 0).toLocaleString('fr-FR').replace(/ /g, ' ') + ' €'; }
+function round2(n){ return Math.round((+n || 0) * 100) / 100; }
+function yearOf(e){ return new Date(e.date + 'T00:00:00').getFullYear(); }
+function shortDate(iso){ return iso ? new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR') : ''; }
+
+/* ===================== v2.3 : département payeur =====================
+   Une vacation est réglée par le département où elle a eu lieu, et par son corps (police ou gendarmerie).
+   Le libellé est toujours la forme officielle « 57 - Moselle », même si l'ancienne saisie était « 57 » ou « Moselle ». */
+const ND_LABEL = 'Département non précisé';
+function deptLabel(raw){
+  const s = String(raw || '').trim();
+  if(!s) return '';
+  const code = normalizeDept(s);
+  const m = DEPARTEMENTS_FR.find(d => d[0] === code);
+  return m ? m[0] + ' - ' + m[1] : s;
+}
+function bucketDept(e){ return deptLabel(e.departement) || deptLabel(profile.departement) || ND_LABEL; }
+function payerKeyOf(dept, corps){ return deptKey(dept) + '|' + (corps || 'police'); }
+function payerOf(e){ const dept = bucketDept(e), corps = e.corps || 'police'; return { key: payerKeyOf(dept, corps), dept, corps }; }
+function isHomeDept(dept){ return !!profile.departement && sameDept(dept, profile.departement); }
+function corpsShort(c){ return c === 'gendarmerie' ? 'Gendarmerie' : 'Police'; }
+function payerTitle(p){ return p.dept + ' · ' + corpsShort(p.corps); }
+
+/* ===================== v2.3 : ce qui est dû, reçu, restant =====================
+   montantDu    = montant saisi, sinon estimation (0 si le taux est inconnu)
+   montantRecu  = 0 si pas payée ; sinon le montant réellement reçu s'il a été indiqué, sinon le montant dû
+   resteDu      = ce qui manque encore (vacation non payée, ou payée en partie) */
+function montantDu(e){ return effectiveMontant(e); }
+function montantInconnu(e){ return suggestedMontant(e) == null; }
+function montantRecu(e){
+  if(e.paiement !== 'paye') return 0;
+  const r = parseFloat(e.montantRecu);
+  return isNaN(r) ? montantDu(e) : r;
+}
+function resteDu(e){ return e.statut === 'effectuee' ? Math.max(0, round2(montantDu(e) - montantRecu(e))) : 0; }
+function isPartiel(e){ return e.statut === 'effectuee' && e.paiement === 'paye' && resteDu(e) > 0.004; }
+/* encore quelque chose à réclamer : pas payée du tout, ou payée en partie */
+function owes(e){ return e.statut === 'effectuee' && !!e.date && (e.paiement !== 'paye' || isPartiel(e)); }
+function payChipHtml(e){
+  if(e.paiement === 'paye'){
+    if(isPartiel(e)) return `<button type="button" class="pay-chip partial" onclick="openPayDlg('${e.id}')">Manque ${fmtEUR(resteDu(e))}</button>`;
+    return `<button type="button" class="pay-chip paid" onclick="openPayDlg('${e.id}')">✓ Payée${e.payeLe ? ' le ' + new Date(e.payeLe + 'T00:00:00').toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit' }) : ''}</button>`;
+  }
+  return `<button type="button" class="pay-chip" onclick="openPayDlg('${e.id}')">Non payée</button>`;
+}
+/* Fige le montant attendu au moment du paiement et range les champs de paiement. */
+function tidyPayment(e){
+  if(e.statut !== 'effectuee' || e.paiement !== 'paye'){ delete e.payeLe; delete e.montantRecu; return; }
+  const r = parseFloat(e.montantRecu);
+  if(e.montant == null){ const s = suggestedMontant(e); if(s != null) e.montant = s; else if(!isNaN(r)) e.montant = r; }
+  if(!e.payeLe) delete e.payeLe;
+  if(isNaN(r) || (e.montant != null && Math.abs(r - e.montant) < 0.005)) delete e.montantRecu; else e.montantRecu = round2(r);
+}
 
 /* Le compte des heures au-delà de 7 h, par corps et par département, vacation par vacation.
    Chaque vacation de plus de 7 h ajoute son surplus au compte ; chaque tranche de 7 h du compte = 1 journée en plus. */
@@ -1366,15 +1522,93 @@ function markDone(id){
   showToast(e.montant != null ? 'Marquée effectuée — ' + e.montant + ' € estimés' : 'Marquée effectuée');
 }
 
-function markPaid(id){
+/* v2.3 : « Marquer payée » demande la date et le montant reçu (avant : montant 0 € enregistré en silence si le taux était inconnu). */
+function markPaid(id){ openPayDlg(id); }
+
+function openPayDlg(id){
   const e = entries.find(x => x.id === id);
   if(!e) return;
-  if(e.montant == null) e.montant = effectiveMontant(e);
+  const sugg = suggestedMontant(e);
+  const attendu = e.montant != null ? e.montant : sugg;
+  const estime = e.montant == null && sugg != null;
+  const paid = e.paiement === 'paye';
+  const recuVal = paid ? (e.montantRecu != null && !isNaN(parseFloat(e.montantRecu)) ? e.montantRecu : (attendu != null ? attendu : '')) : (attendu != null ? attendu : '');
+  const p = payerOf(e);
+  openDlg(`<h2 id="dlg-title">${paid ? 'Paiement de la vacation' : 'Vacation payée ?'}</h2>${vacSummaryHtml(e)}
+    <div class="pay-expected">${escapeHtml(payerTitle(p))}<br>Montant attendu : <b>${attendu != null ? fmtEUR(attendu) : 'à préciser'}</b>${estime ? ' (estimé d’après votre grade)' : ''}${isPartiel(e) ? `<br><span style="color:var(--rouge); font-weight:700;">Reçu ${fmtEUR(montantRecu(e))} : il manque ${fmtEUR(resteDu(e))}</span>` : ''}</div>
+    <div class="form-row2 dlg-field">
+      <div><label for="pd-date">Payée le</label><input id="pd-date" type="date" value="${paid ? (e.payeLe || '') : toLocalISO(new Date())}"></div>
+      <div><label for="pd-amount">Montant reçu (€)</label><input id="pd-amount" type="number" step="0.01" inputmode="decimal" value="${recuVal}"></div>
+    </div>
+    <p class="sec-note" style="margin-top:8px;">Reçu moins que prévu ? Indiquez le montant réel : la différence reste due et part dans le mail à la RH.</p>
+    <div class="dlg-btns"><button class="btn btn-ok" onclick="savePayDlg('${e.id}')">${paid ? 'Enregistrer' : '✓ Oui, elle est payée'}</button>
+    ${paid ? `<button class="btn btn-ghost" onclick="unpayEntry('${e.id}')">Remettre en « pas encore payée »</button>` : ''}
+    <button class="btn btn-ghost" onclick="closeDlg()">Annuler</button></div>`);
+}
+function savePayDlg(id){
+  const e = entries.find(x => x.id === id);
+  if(!e) return;
+  const amtStr = document.getElementById('pd-amount').value.trim().replace(',', '.');
+  const recu = amtStr === '' ? null : parseFloat(amtStr);
+  if(recu != null && (isNaN(recu) || recu < 0)){ showToast('Montant reçu invalide'); return; }
+  if(e.montant == null){ const s = suggestedMontant(e); if(s != null) e.montant = s; else if(recu != null) e.montant = recu; }
   e.paiement = 'paye';
-  persist();
-  renderAll();
-  vibrate();
-  showToast('Marquée payée : ' + e.montant + ' €');
+  e.payeLe = document.getElementById('pd-date').value || '';
+  e.montantRecu = recu;
+  tidyPayment(e);
+  persist(); closeDlg(); renderAll(); vibrate();
+  showToast(isPartiel(e) ? 'Payée en partie : il manque ' + fmtEUR(resteDu(e)) : 'Payée' + (e.payeLe ? ' le ' + shortDate(e.payeLe) : '') + (e.montant != null ? ' : ' + fmtEUR(montantRecu(e)) : ''));
+}
+function unpayEntry(id){
+  const e = entries.find(x => x.id === id);
+  if(!e) return;
+  e.paiement = 'non_paye'; delete e.payeLe; delete e.montantRecu;
+  persist(); closeDlg(); renderAll(); vibrate();
+  showToast('Remise en « pas encore payée »');
+}
+
+/* Paiement groupé : l'administration règle souvent plusieurs vacations d'un coup. On coche celles qui sont payées. */
+let batchIds = [];
+function openBatchPay(ids, titre){
+  batchIds = (ids || []).filter(id => { const e = entries.find(x => x.id === id); return e && e.statut === 'effectuee' && e.paiement !== 'paye'; });
+  if(!batchIds.length){ showToast('Aucune vacation non payée ici'); return; }
+  const list = batchIds.map(id => entries.find(x => x.id === id)).sort(sortChrono);
+  let lastM = '', rows = '';
+  list.forEach(e => {
+    const d = new Date(e.date + 'T00:00:00');
+    const mk = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    if(mk !== lastM){ rows += `<div class="bp-month">${mk}</div>`; lastM = mk; }
+    const du = suggestedMontant(e) != null ? montantDu(e) : null;
+    rows += `<label class="bp-item"><input type="checkbox" checked data-id="${e.id}" data-amt="${du != null ? du : 0}" onchange="updateBatchTotal()"><span>${d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'short' })} · ${hmRange(e)}<br><small style="color:var(--slate);">${escapeHtml(e.type)}</small></span><b>${du != null ? fmtEUR(du) : 'à préciser'}</b></label>`;
+  });
+  openDlg(`<h2 id="dlg-title">Paiement reçu</h2>
+    <p>${escapeHtml(titre || '')}${titre ? ' · ' : ''}Cochez les vacations réglées par ce paiement.</p>
+    <div class="dlg-field"><label for="bp-date">Date du paiement</label><input id="bp-date" type="date" value="${toLocalISO(new Date())}"></div>
+    <div class="bp-list">${rows}</div>
+    <div class="bp-total"><span>Total coché</span><b id="bp-total"></b></div>
+    <p class="sec-note" style="margin-top:6px;">Chaque vacation cochée est notée payée au montant attendu. Si vous avez reçu moins pour l’une d’elles, touchez-la ensuite pour corriger.</p>
+    <div class="dlg-btns"><button class="btn btn-ok" onclick="saveBatchPay()">Enregistrer</button><button class="btn btn-ghost" onclick="closeDlg()">Annuler</button></div>`);
+  updateBatchTotal();
+}
+function updateBatchTotal(){
+  const boxes = [...document.querySelectorAll('#dlg .bp-item input')];
+  const on = boxes.filter(b => b.checked);
+  const el = document.getElementById('bp-total');
+  if(el) el.textContent = on.length + ' vacation' + (on.length > 1 ? 's' : '') + ' · ' + fmtEUR(on.reduce((s, b) => s + (parseFloat(b.dataset.amt) || 0), 0));
+}
+function saveBatchPay(){
+  const date = document.getElementById('bp-date').value || '';
+  const ids = [...document.querySelectorAll('#dlg .bp-item input')].filter(b => b.checked).map(b => b.dataset.id);
+  if(!ids.length){ showToast('Cochez au moins une vacation'); return; }
+  ids.forEach(id => {
+    const e = entries.find(x => x.id === id);
+    if(!e) return;
+    if(e.montant == null){ const s = suggestedMontant(e); if(s != null) e.montant = s; }
+    e.paiement = 'paye'; e.payeLe = date; delete e.montantRecu;
+    tidyPayment(e);
+  });
+  persist(); closeDlg(); renderAll(); vibrate();
+  showToast(ids.length + ' vacation' + (ids.length > 1 ? 's notées payées' : ' notée payée') + (date ? ' le ' + shortDate(date) : ''));
 }
 
 function deleteEntry(id){
@@ -1412,21 +1646,33 @@ function renderAll(){
   try{ renderStats(); }catch(e){ console.error('renderStats', e); }
   try{ renderCalendar(); }catch(e){ console.error('renderCalendar', e); }
   try{ renderList(); }catch(e){ console.error('renderList', e); }
+  try{ if(document.body.dataset.screen === 'paiements') renderPaiementsScreen(); }catch(e){ console.error('renderPaiementsScreen', e); }
   try{ refreshWeather(); }catch(e){ console.error('refreshWeather', e); }
 }
 
 function renderMoneyShortcut(){
   const el = document.getElementById('money-shortcut');
   if(!el) return;
-  const year = new Date().getFullYear();
-  const done = entries.filter(e => e.statut === 'effectuee' && e.date && new Date(e.date+'T00:00:00').getFullYear() === year && inView(e));
-  const aPercevoir = done.filter(e=>e.paiement!=='paye').reduce((s,e)=>s+effectiveMontant(e),0) + getBonusUnpaidTotal(year);
-  if(aPercevoir <= 0){ el.innerHTML = ''; return; }
+  /* v2.3 : toutes années confondues (une vacation de décembre non payée ne disparaît plus au 1er janvier), détail par département */
+  const owed = entries.filter(e => owes(e) && inView(e));
+  const byPayer = {};
+  owed.forEach(e => { const p = payerOf(e); (byPayer[p.key] = byPayer[p.key] || { p, total: 0, n: 0 }); byPayer[p.key].total += resteDu(e); byPayer[p.key].n++; });
+  allYears().forEach(y => getExtraLedger(y).forEach(it => {
+    if(!inView({ corps: it.corps }) || !it.dueMontant) return;
+    const k = payerKeyOf(it.dept, it.corps);
+    (byPayer[k] = byPayer[k] || { p: { key: k, dept: it.dept, corps: it.corps }, total: 0, n: 0 }); byPayer[k].total += it.dueMontant;
+  }));
+  const groups = Object.values(byPayer).sort((a, b) => b.total - a.total);
+  const aPercevoir = groups.reduce((s, g) => s + g.total, 0);
+  if(!groups.length){ el.innerHTML = ''; return; }
+  const several = groups.length > 1;
+  const detail = several ? groups.slice(0, 3).map(g => escapeHtml(g.p.dept.replace(/^(\w{2,3}) - .*/, '$1')) + (g.p.corps === 'gendarmerie' ? ' (gend.)' : '') + ' : ' + fmtE0(g.total)).join(' · ') + (groups.length > 3 ? ' …' : '') : escapeHtml(payerTitle(groups[0].p));
   el.innerHTML = `<button type="button" class="money-shortcut" onclick="setScreen('paiements', document.querySelector('[data-screen=paiements]'))">
-      <span><span class="ms-label">L’administration vous doit</span><br><span class="ms-amount">${aPercevoir.toFixed(0)} €</span></span>
+      <span><span class="ms-label">L’administration vous doit</span><br><span class="ms-amount">${aPercevoir > 0 ? fmtE0(aPercevoir) : 'montant à préciser'}</span><span class="ms-depts">${detail}</span></span>
       <span class="ms-arrow">Voir le détail</span>
     </button>`;
 }
+function allYears(){ return [...new Set(entries.filter(e => e.date).map(yearOf))].sort(); }
 
 function renderWeekStrip(){
   const el = document.getElementById('week-strip');
@@ -1548,7 +1794,7 @@ async function refreshWeather(){
 }
 
 /* ===================== v2 : accueil, agenda, rappel ===================== */
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 
 function hm(t){ if(!t) return ''; const p = t.split(':'); return String(+p[0]) + 'h' + (p[1] === '00' ? '' : p[1]); }
 function hmRange(e){ return (e.debut && e.fin) ? hm(e.debut) + ' – ' + hm(e.fin) : 'Horaires à préciser'; }
@@ -1902,9 +2148,9 @@ function renderStats(){
   const done = entries.filter(e => e.statut === 'effectuee' && e.date && inView(e));
   const weekDone = done.filter(e => isoWeekKey(new Date(e.date+'T00:00:00')) === thisWeekKey);
   const monthDone = done.filter(e => { const d=new Date(e.date+'T00:00:00'); return d.getMonth()===thisMonth && d.getFullYear()===thisYear; });
-  const aPercevoir = done.filter(e => e.paiement !== 'paye');
+  const aPercevoir = done.filter(owes);
   const sumH = arr => arr.reduce((s,e) => s + hoursOf(e), 0);
-  const sumMontant = arr => arr.reduce((s,e) => s + effectiveMontant(e), 0);
+  const sumMontant = arr => arr.reduce((s,e) => s + resteDu(e), 0);
   const block = (label, arr) => `<div class="stat"><div class="n">${arr.length}</div><div class="h">${sumH(arr).toFixed(1)} h</div><div class="l">${label}</div></div>`;
   const paiementBlock = aPercevoir.length > 0
     ? `<div class="stat"><div class="n" style="color:var(--jaune-texte);">${aPercevoir.length}</div><div class="h" style="color:var(--jaune-texte);">${sumMontant(aPercevoir).toFixed(0)} €</div><div class="l">Non encore payé</div></div>`
@@ -1993,7 +2239,7 @@ function renderDayDetail(){
         </div>
         <div class="entry-actions">
           ${e.statut === 'prevue' ? `<button class="btn btn-outline" onclick="markDone('${e.id}')">✓ Marquer effectuée</button>` : ''}
-          ${e.statut === 'effectuee' && e.paiement !== 'paye' ? `<button class="btn btn-outline" onclick="markPaid('${e.id}')">Marquer payée</button>` : ''}
+          ${owes(e) ? `<button class="btn btn-outline" onclick="markPaid('${e.id}')">${isPartiel(e) ? 'Paiement' : 'Marquer payée'}</button>` : ''}
           <button class="btn btn-ghost" onclick="editEntry('${e.id}')">Modifier</button>
           <button class="btn btn-danger" onclick="deleteEntry('${e.id}')">Supprimer</button>
         </div>
@@ -2069,7 +2315,7 @@ function renderList(){
 
   /* la plus récente d'abord */
   let shown = entries.slice().sort((a,b) => sortChrono(b,a));
-  if(currentFilter === 'a_percevoir') shown = shown.filter(e => e.statut === 'effectuee' && e.paiement !== 'paye');
+  if(currentFilter === 'a_percevoir') shown = shown.filter(owes);
   else if(currentFilter !== 'toutes') shown = shown.filter(e => e.statut === currentFilter);
   if(!inView({corps:'police'}) || !inView({corps:'gendarmerie'})) shown = shown.filter(inView);
   if(currentCorpsFilter !== 'toutes') shown = shown.filter(e => (e.corps || 'police') === currentCorpsFilter);
@@ -2100,8 +2346,8 @@ function renderList(){
     ].filter(Boolean).join(' · ');
     const badges = [
       `<span class="badge b-${e.statut}">${STATUT_LABELS[e.statut]}</span>`,
-      e.statut === 'effectuee' ? `<span class="badge ${e.paiement==='paye' ? 'b-paye' : 'b-nonpaye'}">${e.paiement==='paye' ? 'Payée' : 'Pas encore payée'}</span>` : '',
-      (e.statut === 'effectuee' && e.paiement !== 'paye' && reported.includes(e.id)) ? `<span class="badge b-prevue">Réclamée</span>` : '',
+      e.statut === 'effectuee' ? (isPartiel(e) ? `<span class="badge b-annulee">Payée en partie : manque ${fmtEUR(resteDu(e))}</span>` : `<span class="badge ${e.paiement==='paye' ? 'b-paye' : 'b-nonpaye'}">${e.paiement==='paye' ? 'Payée' + (e.payeLe ? ' le ' + shortDate(e.payeLe) : '') : 'Pas encore payée'}</span>`) : '',
+      (owes(e) && (reported.includes(e.id) || (Array.isArray(e.reclame) && e.reclame.length))) ? `<span class="badge b-prevue">Réclamée${Array.isArray(e.reclame) && e.reclame.length ? ' le ' + shortDate(e.reclame[e.reclame.length - 1]) : ''}</span>` : '',
       `<span class="corps-tag ${corps}">${corps === 'police' ? 'Police' : 'Gendarmerie'}</span>`,
       e.departement ? `<span class="badge b-neutre" title="${isOutOfDept ? 'Payé par un autre département' : 'Votre département'}">${isOutOfDept ? '✈' : '🏠'} ${escapeHtml(e.departement)}</span>` : ''
     ].filter(Boolean).join('');
@@ -2109,7 +2355,7 @@ function renderList(){
     const actions = [
       upcoming ? `<button class="btn btn-outline" onclick="downloadICS('${e.id}')">📅 ${agendaState(e) === 'ok' ? 'Dans l’agenda ✓' : 'Agenda'}</button>` : '',
       e.statut === 'prevue' ? `<button class="btn btn-outline" onclick="markDone('${e.id}')">Marquer effectuée</button>` : '',
-      (e.statut === 'effectuee' && e.paiement !== 'paye') ? `<button class="btn btn-outline" onclick="markPaid('${e.id}')">Marquer payée</button>` : '',
+      owes(e) ? `<button class="btn btn-outline" onclick="markPaid('${e.id}')">${isPartiel(e) ? 'Paiement' : 'Marquer payée'}</button>` : '',
       `<button class="btn btn-ghost" onclick="editEntry('${e.id}')">Modifier</button>`,
       `<button class="btn btn-danger" onclick="deleteEntry('${e.id}')">Supprimer</button>`
     ].filter(Boolean).join('');
@@ -2124,13 +2370,31 @@ function renderList(){
   }).join('');
 }
 
-function escapeHtml(str){ const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+/* v2.3 : échappe aussi les guillemets (texte placé dans un attribut, ex. une ville contenant " ou ') */
+function escapeHtml(str){
+  return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
+function deaccentLetters(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); }
+/* Code du département : « 57 - Moselle » → 57, « 2A - Corse-du-Sud » → 2A (avant : la Corse n'était jamais reconnue),
+   « Moselle (57) » → 57, « Moselle » → 57. */
 function normalizeDept(str){
   if(!str) return '';
-  const match = String(str).match(/(\d{2,3})/);
+  const s = String(str).trim();
+  const lead = s.match(/^(2[AaBb]|\d{2,3})(?![0-9A-Za-z])/);
+  if(lead) return lead[1].toUpperCase();
+  const match = s.match(/(\d{2,3})/);
   if(match) return match[1];
-  return String(str).toLowerCase().replace(/[\s().-]/g, '');
+  const n = deaccentLetters(s);
+  const byName = n && DEPARTEMENTS_FR.find(d => deaccentLetters(d[1]) === n);
+  if(byName) return byName[0];
+  return s.toLowerCase().replace(/[\s().-]/g, '');
+}
+/* clé utilisée par la version 2.2 pour les compteurs « journées en plus payées » (pour relire les anciens compteurs) */
+function legacyDeptKey(dept){
+  if(!dept) return 'sans-dept';
+  const m = String(dept).match(/(\d{2,3})/);
+  return m ? m[1] : (String(dept).toLowerCase().replace(/[\s().-]/g, '') || 'sans-dept');
 }
 function sameDept(a, b){
   if(!a || !b) return false;
@@ -2173,41 +2437,6 @@ function renderHabilitations(){
 }
 
 /* ---------- PROFIL : Bilan annuel ---------- */
-function renderDeptBreakdown(unpaidEntries){
-  const card = document.getElementById('dept-card');
-  const el = document.getElementById('dept-breakdown');
-  if(!card || !el) return;
-  const withDept = unpaidEntries.filter(e => e.departement && e.departement.trim());
-  const distinctDepts = [...new Set(withDept.map(e => e.departement.trim()))];
-  const hasOutOfDept = distinctDepts.some(d => !sameDept(d, profile.departement));
-  if(distinctDepts.length === 0 || !hasOutOfDept){
-    card.style.display = 'none';
-    return;
-  }
-  card.style.display = 'block';
-  const byDept = {};
-  unpaidEntries.forEach(e => {
-    const d = (e.departement && e.departement.trim()) || profile.departement || 'Non précisé';
-    if(!byDept[d]) byDept[d] = { count: 0, total: 0, heures: 0, villes: new Set(), bonus: 0 };
-    byDept[d].count++;
-    byDept[d].total += effectiveMontant(e);
-    byDept[d].heures += hoursOf(e);
-    if(e.ville) byDept[d].villes.add(e.ville);
-  });
-  getBonusByDeptCorps(bilanYear).forEach(it => {
-    if(it.dueMontant && byDept[it.dept]) byDept[it.dept].bonus += it.dueMontant;
-  });
-  el.innerHTML = Object.entries(byDept).sort((a,b) => (b[1].total+b[1].bonus) - (a[1].total+a[1].bonus)).map(([dept, v]) => {
-    const isHome = sameDept(dept, profile.departement);
-    const villesTxt = v.villes.size > 0 ? ' — ' + [...v.villes].map(escapeHtml).join(', ') : '';
-    const bonusTxt = v.bonus > 0 ? ` <span style="font-weight:600; color:var(--jaune-texte);">(dont ${v.bonus.toFixed(0)} € de journée en plus)</span>` : '';
-    return `<div class="dept-row">
-      <div><div class="dept-name">${isHome ? '🏠 ' : '✈ '}${escapeHtml(dept)}</div><div class="dept-sub">${v.count} vacation(s) · ${v.heures.toFixed(1)} h${isHome ? ' · votre département' : ' · hors département'}${villesTxt}${bonusTxt}</div></div>
-      <div class="dept-amount ${isHome?'home':''}">${(v.total+v.bonus).toFixed(0)} €</div>
-    </div>`;
-  }).join('');
-}
-
 function renderCorpsCompare(){
   const el = document.getElementById('corps-compare');
   if(!el) return;
@@ -2226,28 +2455,45 @@ function deptKey(dept){
   return normalizeDept(dept) || 'sans-dept';
 }
 function getBonusPaid(dept, corps, year){
-  try{ return parseInt(localStorage.getItem('reserve_bonus_paid_' + deptKey(dept) + '_' + corps + '_' + year) || '0', 10); }catch(e){ return 0; }
+  try{
+    let v = localStorage.getItem('reserve_bonus_paid_' + deptKey(dept) + '_' + corps + '_' + year);
+    if(v == null) v = localStorage.getItem('reserve_bonus_paid_' + legacyDeptKey(dept) + '_' + corps + '_' + year);
+    return parseInt(v || '0', 10) || 0;
+  }catch(e){ return 0; }
 }
 function setBonusPaid(dept, corps, year, val){
   try{ localStorage.setItem('reserve_bonus_paid_' + deptKey(dept) + '_' + corps + '_' + year, String(Math.max(0, val))); }catch(e){}
 }
 function adjustBonusPaid(dept, corps, year, delta){
   setBonusPaid(dept, corps, year, getBonusPaid(dept, corps, year) + delta);
-  renderPaiementsScreen();
+  renderAll();
+  vibrate();
+}
+/* v2.3 : les boutons − / + passent par un numéro de ligne (avant : le nom du département dans le code,
+   ce qui plantait pour Val-d'Oise, Côte-d'Or, Côtes-d'Armor à cause de l'apostrophe). */
+let ledgerView = [];
+function adjustBonusIdx(i, delta){
+  const it = ledgerView[i];
+  if(!it) return;
+  setBonusPaid(it.dept, it.corps, bilanYear, Math.max(0, Math.min(it.extra, it.bonusPaid + delta)));
+  renderAll();
   vibrate();
 }
 
 function getBonusByDeptCorps(year){ return getExtraLedger(year); }
 
-function renderBonusBox(year){
+function renderBonusBox(year, payer){
   const el = document.getElementById('bonus-days-box');
   if(!el) return;
-  const items = getExtraLedger(year);
-  if(!items.length){ el.innerHTML = `<div class="empty">Aucune vacation effectuée en ${year}.</div>`; return; }
+  const sub = document.getElementById('extra-card-sub');
+  if(sub) sub.textContent = payer ? payerTitle(payer) : '';
+  ledgerView = getExtraLedger(year);
+  const items = ledgerView.map((it, i) => ({ it, i })).filter(x => !payer || payerKeyOf(x.it.dept, x.it.corps) === payer.key);
+  if(!items.length){ el.innerHTML = `<div class="empty">Aucune vacation effectuée en ${year}${payer ? ' pour ce département' : ''}.</div>`; return; }
   const several = items.length > 1;
-  el.innerHTML = items.map(it => {
-    const titre = `${it.corps === 'police' ? 'Police' : 'Gendarmerie'} · ${escapeHtml(it.dept)}`;
-    if(!it.rows.length) return `<div class="extra-box"><div class="extra-title">${titre}</div><div class="extra-none">Aucune vacation de plus de 7 h en ${year} : rien à compter ici.</div></div>`;
+  el.innerHTML = items.map(({ it, i }) => {
+    const titre = `${corpsShort(it.corps)} · ${escapeHtml(it.dept)}`;
+    if(!it.rows.length) return `<div class="extra-box">${several ? `<div class="extra-title">${titre}</div>` : ''}<div class="extra-none">Aucune vacation de plus de 7 h en ${year} : rien à compter ici.</div></div>`;
     const rateTxt = it.rate != null ? fmtEUR(it.rate) : null;
     const reste = VAC_HOURS - it.pending;
     return `<div class="extra-box">
@@ -2268,14 +2514,14 @@ function renderBonusBox(year){
         </div>
       </details>
       ${it.extra > 0 ? `<div class="extra-paid"><div><div class="bl">Journées en plus déjà payées</div><div class="extra-sub">${it.bonusDue > 0 ? 'Reste dû : ' + (it.dueMontant != null ? fmtEUR(it.dueMontant) : it.bonusDue + ' journée' + (it.bonusDue > 1 ? 's' : '')) : 'Tout est payé'}</div></div>
-        <div class="bonus-adjust"><button onclick="adjustBonusPaid('${escapeHtml(it.dept)}', '${it.corps}', ${year}, -1)" aria-label="Une de moins">−</button><span class="bv">${it.bonusPaid} / ${it.extra}</span><button onclick="adjustBonusPaid('${escapeHtml(it.dept)}', '${it.corps}', ${year}, 1)" aria-label="Une de plus">+</button></div></div>` : ''}
+        <div class="bonus-adjust"><button onclick="adjustBonusIdx(${i}, -1)" aria-label="Une de moins">−</button><span class="bv">${it.bonusPaid} / ${it.extra}</span><button onclick="adjustBonusIdx(${i}, 1)" aria-label="Une de plus">+</button></div></div>` : ''}
       ${it.rate == null ? `<div class="extra-none">Taux gendarmerie inconnu : indiquez-le dans « Profil » pour avoir le montant.</div>` : ''}
     </div>`;
   }).join('');
 }
 
 function getBonusUnpaidTotal(year){
-  return getBonusByDeptCorps(year).reduce((s, it) => s + (it.dueMontant || 0), 0);
+  return getExtraLedger(year).reduce((s, it) => s + (it.dueMontant || 0), 0);
 }
 
 function renderProfilScreen(){
@@ -2283,100 +2529,211 @@ function renderProfilScreen(){
   renderHabilitations();
 }
 
+/* ===================== v2.3 : écran Paiements, département par département =====================
+   Un « payeur » = un département + un corps. Pour l'année choisie : ce qui a été fait, ce qui a été reçu,
+   ce qui reste dû, mois par mois et jour par jour. Les dettes des autres années restent visibles. */
+let payerSel = null;
+let payerList = [];
+const openMonths = new Set();
+
+function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function readJSON(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } }
+function placeList(e){ return [e.lieu, e.ville].map(x => (x || '').trim()).filter((x, k, a) => x && a.indexOf(x) === k).join(', '); }
+
+function payerStats(p, year){
+  const mine = entries.filter(e => e.statut === 'effectuee' && e.date && payerOf(e).key === p.key);
+  const done = mine.filter(e => yearOf(e) === year).sort(sortChrono);
+  const months = [];
+  for(let m = 0; m < 12; m++) months.push({ m, list: [], hours: 0, du: 0, recu: 0, reste: 0, nPaid: 0, nOwe: 0 });
+  done.forEach(e => {
+    const b = months[new Date(e.date + 'T00:00:00').getMonth()];
+    b.list.push(e); b.hours += hoursOf(e); b.du += montantDu(e); b.recu += montantRecu(e); b.reste += resteDu(e);
+    if(e.paiement === 'paye' && !isPartiel(e)) b.nPaid++;
+    if(owes(e)) b.nOwe++;
+  });
+  const sum = k => months.reduce((s, b) => s + b[k], 0);
+  const ledger = getExtraLedger(year).find(it => payerKeyOf(it.dept, it.corps) === p.key) || null;
+  const bonusEarned = ledger && ledger.rate != null ? ledger.extra * ledger.rate : 0;
+  const bonusPaidAmt = ledger && ledger.rate != null ? ledger.bonusPaid * ledger.rate : 0;
+  const bonusDue = ledger ? (ledger.dueMontant || 0) : 0;
+  const others = mine.filter(e => yearOf(e) !== year && owes(e)).sort(sortChrono);
+  const othersVac = others.reduce((s, e) => s + resteDu(e), 0);
+  const othersBonus = allYears().filter(y => y !== year).reduce((s, y) =>
+    s + getExtraLedger(y).filter(it => payerKeyOf(it.dept, it.corps) === p.key).reduce((t, it) => t + (it.dueMontant || 0), 0), 0);
+  const vacDu = sum('du'), vacRecu = sum('recu'), vacReste = sum('reste');
+  const reste = vacReste + bonusDue;
+  return {
+    done, months, count: done.length, hours: sum('hours'),
+    vacDu, vacRecu, vacReste, du: vacDu + bonusEarned, recu: vacRecu + bonusPaidAmt, reste,
+    ledger, bonusEarned, bonusPaidAmt, bonusDue,
+    others, othersVac, othersBonus, othersReste: othersVac + othersBonus, resteTotal: reste + othersVac + othersBonus,
+    nPaid: done.filter(e => e.paiement === 'paye' && !isPartiel(e)).length,
+    nOwe: done.filter(owes).length,
+    unknown: mine.filter(e => owes(e) && montantInconnu(e))
+  };
+}
+
+/* Les payeurs à montrer : ceux où vous avez travaillé dans l'année, et ceux qui vous doivent encore quelque chose. */
+function buildPayers(year){
+  const map = {};
+  const add = (key, dept, corps) => { if(!map[key]) map[key] = { key, dept, corps }; };
+  entries.forEach(e => {
+    if(e.statut !== 'effectuee' || !e.date) return;
+    if(yearOf(e) === year || owes(e)){ const p = payerOf(e); add(p.key, p.dept, p.corps); }
+  });
+  allYears().forEach(y => getExtraLedger(y).forEach(it => {
+    if(y === year || it.dueMontant > 0) add(payerKeyOf(it.dept, it.corps), it.dept, it.corps);
+  }));
+  const list = Object.values(map).map(p => Object.assign(p, payerStats(p, year)));
+  list.sort((a, b) => (isHomeDept(b.dept) - isHomeDept(a.dept)) || (b.count - a.count) || a.dept.localeCompare(b.dept, 'fr') || a.corps.localeCompare(b.corps));
+  return list;
+}
+function currentPayer(){
+  if(!payerList.length) return null;
+  return payerList.find(x => x.key === payerSel) || payerList[0];
+}
+function selectPayer(i){
+  const p = payerList[i];
+  if(!p) return;
+  payerSel = p.key;
+  vibrate();
+  renderPaiementsScreen();
+  const d = document.getElementById('payer-detail');
+  if(d && d.scrollIntoView) d.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+function gotoBilanYear(y){ bilanYear = y; renderPaiementsScreen(); vibrate(); }
+function rememberMonth(m, open){
+  const p = currentPayer();
+  if(!p) return;
+  const k = p.key + '|' + bilanYear + '|' + m;
+  if(open) openMonths.add(k); else openMonths.delete(k);
+}
+function openBatchPayMonth(m){
+  const p = currentPayer();
+  if(!p) return;
+  openBatchPay(p.months[m].list.map(e => e.id), payerTitle(p) + ' · ' + MONTHS[m] + ' ' + bilanYear);
+}
+function openBatchPayPayer(){
+  const p = currentPayer();
+  if(!p) return;
+  openBatchPay(entries.filter(e => e.statut === 'effectuee' && e.date && e.paiement !== 'paye' && payerOf(e).key === p.key).map(e => e.id), payerTitle(p));
+}
+
 function renderPaiementsScreen(){
   const lbl = document.getElementById('bilan-year-label');
   if(lbl) lbl.textContent = bilanYear;
-  renderTrend();
-  renderReportPreview();
-  renderCorpsCompare();
-  const done = entries.filter(e => e.statut === 'effectuee' && e.date && new Date(e.date+'T00:00:00').getFullYear() === bilanYear);
-  const totalH = done.reduce((s,e)=>s+hoursOf(e),0);
-  const percu = done.filter(e=>e.paiement==='paye').reduce((s,e)=>s+effectiveMontant(e),0);
-  const bonusUnpaid = getBonusUnpaidTotal(bilanYear);
-  const unpaidEntries = done.filter(e=>e.paiement!=='paye');
-  const aPercevoir = unpaidEntries.reduce((s,e)=>s+effectiveMontant(e),0) + bonusUnpaid;
-  const unknownRateEntries = unpaidEntries.filter(e => suggestedMontant(e) == null);
+  payerList = buildPayers(bilanYear);
+  const p = currentPayer();
+  try{ renderPayerOverview(p); }catch(err){ console.error('renderPayerOverview', err); }
+  try{ renderPayerDetail(p); }catch(err){ console.error('renderPayerDetail', err); }
+  try{ renderBonusBox(bilanYear, p); }catch(err){ console.error('renderBonusBox', err); }
+  try{ renderReportPreview(); }catch(err){ console.error('renderReportPreview', err); }
+  try{ renderTrend(); }catch(err){ console.error('renderTrend', err); }
+  try{ renderCorpsCompare(); }catch(err){ console.error('renderCorpsCompare', err); }
+  try{ renderTypes(); }catch(err){ console.error('renderTypes', err); }
+}
 
-  const nonPayeCount = unpaidEntries.length;
-  document.getElementById('bilan-summary').innerHTML = `
-    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-      <div class="stat" style="flex:1 1 calc(50% - 8px);"><div class="n">${done.length}</div><div class="l">Vacations ${bilanYear}</div></div>
-      <div class="stat" style="flex:1 1 calc(50% - 8px);"><div class="n">${totalH.toFixed(0)} h</div><div class="l">Heures effectuées</div></div>
-    </div>
-    <div class="money-box">
-      <div class="money-row">
-        <div><div class="money-label">Argent déjà reçu cette année</div></div>
-        <div class="money-amount ok">${percu.toFixed(0)} €</div>
+function renderPayerOverview(sel){
+  const el = document.getElementById('payer-overview');
+  if(!el) return;
+  if(!payerList.length){ el.innerHTML = `<div class="empty">Aucune vacation effectuée en ${bilanYear}.</div>`; return; }
+  const rows = payerList.map((p, i) => {
+    const pct = p.du > 0 ? Math.min(100, (p.recu / p.du) * 100) : (p.nOwe ? 0 : 100);
+    const montants = p.du > 0 ? ` · dû ${fmtE0(p.du)} · reçu ${fmtE0(p.recu)}` : (p.unknown.length ? ' · montant à préciser' : '');
+    const sub = p.count ? `${p.count} vacation${p.count > 1 ? 's' : ''} · ${fmtH(p.hours)}${montants}` : `Rien d’effectué en ${bilanYear}`;
+    const autres = p.othersReste > 0.004 ? `<div class="pr-sub" style="color:var(--rouge); font-weight:600;">+ ${fmtE0(p.othersReste)} encore dus sur d’autres années</div>` : '';
+    const due = p.reste > 0.004;
+    const unk = !due && p.nOwe > 0;
+    return `<button type="button" class="payer-row corps-${p.corps} ${sel && p.key === sel.key ? 'sel' : ''}" onclick="selectPayer(${i})" aria-label="Voir le détail : ${escapeHtml(payerTitle(p))}">
+      <div class="pr-main"><div class="pr-name">${isHomeDept(p.dept) ? '🏠 ' : ''}${escapeHtml(p.dept)} <span class="corps-tag ${p.corps}">${corpsShort(p.corps)}</span></div>
+        <div class="pr-sub">${sub}</div>${autres}
+        ${p.count ? `<div class="pr-bar" aria-hidden="true"><span style="width:${pct.toFixed(1)}%;"></span></div>` : ''}</div>
+      <div class="pr-right"><div class="pr-due ${due ? '' : (unk ? 'unk' : 'ok')}">${due ? fmtE0(p.reste) : (unk ? '?' : '✓')}</div><div class="pr-due-l">${due ? 'reste dû' : (unk ? 'à préciser' : 'tout réglé')}</div></div>
+    </button>`;
+  }).join('');
+  const tot = payerList.reduce((a, p) => ({ du: a.du + p.du, recu: a.recu + p.recu, reste: a.reste + p.reste }), { du: 0, recu: 0, reste: 0 });
+  el.innerHTML = `<div class="payer-list">${rows}</div>` + (payerList.length > 1 ? `<div class="payer-total"><span>Total ${bilanYear}, tous départements</span><span>dû <b>${fmtE0(tot.du)}</b> · reçu <b>${fmtE0(tot.recu)}</b> · reste <b style="color:${tot.reste > 0.004 ? 'var(--rouge)' : 'var(--vert)'};">${fmtE0(tot.reste)}</b></span></div>` : '');
+}
+
+function dayRowHtml(e, withYear){
+  const d = new Date(e.date + 'T00:00:00');
+  const place = placeList(e);
+  const unknown = montantInconnu(e);
+  const rec = (owes(e) && Array.isArray(e.reclame) && e.reclame.length) ? `<div class="dr-l2" style="color:var(--bleu); font-weight:600;">Réclamée le ${e.reclame.map(shortDate).join(', ')}</div>` : '';
+  return `<div class="dayrow">
+    <div class="dr-date"><b>${d.getDate()}</b><span>${withYear ? MONTHS_SHORT[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2) : d.toLocaleDateString('fr-FR', { weekday:'short' }).replace('.', '')}</span></div>
+    <div class="dr-main"><div class="dr-l1">${hmRange(e)}${e.debut && e.fin ? ' · ' + fmtH(hoursOf(e)) : ''}</div><div class="dr-l2">${escapeHtml(e.type)}${place ? ' · ' + escapeHtml(place) : ''}</div>${rec}</div>
+    <div class="dr-right"><div class="dr-amt">${unknown ? '? €' : fmtEUR(montantDu(e)).replace(',00 ', ' ')}</div>${payChipHtml(e)}</div>
+  </div>`;
+}
+
+function renderPayerDetail(p){
+  const el = document.getElementById('payer-detail');
+  if(!el) return;
+  if(!p){ el.innerHTML = ''; return; }
+  const y = bilanYear;
+  const nOwe = p.nOwe;
+  const figs = `<div class="pd-figs">
+      <div class="pd-fig"><div class="n">${p.count}</div><div class="l">vacation${p.count > 1 ? 's' : ''} effectuée${p.count > 1 ? 's' : ''} en ${y}<br>${fmtH(p.hours)}</div></div>
+      <div class="pd-fig"><div class="n">${fmtE0(p.du)}</div><div class="l">montant dû${p.bonusEarned ? '<br>dont ' + fmtE0(p.bonusEarned) + ' de journées en plus' : ''}</div></div>
+      <div class="pd-fig ok"><div class="n">${fmtE0(p.recu)}</div><div class="l">déjà reçu<br>${p.nPaid} vacation${p.nPaid > 1 ? 's' : ''} réglée${p.nPaid > 1 ? 's' : ''}</div></div>
+      <div class="pd-fig ${p.reste > 0.004 ? 'due' : 'ok'}"><div class="n">${fmtE0(p.reste)}</div><div class="l">reste à payer${nOwe ? '<br>' + nOwe + ' vacation' + (nOwe > 1 ? 's' : '') + ' non réglée' + (nOwe > 1 ? 's' : '') : ''}${p.bonusDue > 0.004 ? (nOwe ? ' + ' : '<br>') + 'journées en plus' : ''}</div></div>
+    </div>`;
+  const unknownBanner = p.unknown.length ? `<div class="banner banner-warning" style="margin-top:12px;"><b>${p.unknown.length} vacation${p.unknown.length > 1 ? 's' : ''} sans montant</b> : ${p.corps === 'gendarmerie' ? 'le taux gendarmerie n’est pas indiqué dans « Profil »' : 'montant inconnu'}. ${p.unknown.length > 1 ? 'Elles ne sont pas comptées' : 'Elle n’est pas comptée'} dans les totaux. Indiquez le taux dans « Profil », ou le montant réel en touchant « Modifier » sur la vacation.</div>` : '';
+
+  const monthsWith = p.months.filter(b => b.list.length);
+  const head = `<div class="mgrid head"><span>Mois</span><span>Faites</span><span>Payées</span><span>Reste dû</span></div>`;
+  const rows = monthsWith.map(b => {
+    const hasUnpaid = b.list.some(e => e.paiement !== 'paye');
+    const ok = !(b.reste > 0.004) && !b.nOwe;
+    const resteTxt = b.reste > 0.004 ? fmtE0(b.reste) : (b.nOwe ? 'à préciser' : '✓ réglé');
+    const isOpen = openMonths.has(p.key + '|' + y + '|' + b.m);
+    return `<details class="mdet" ${isOpen ? 'open' : ''} ontoggle="rememberMonth(${b.m}, this.open)">
+      <summary><div class="mgrid"><span class="m-mois">${MONTHS[b.m]}<span class="m-sub">${fmtH(b.hours)} · dû ${fmtE0(b.du)}</span></span><span>${b.list.length}</span><span>${b.nPaid} / ${b.list.length}</span><span class="m-reste ${ok ? 'ok' : ''}">${resteTxt}</span></div></summary>
+      <div class="mdays">${b.list.map(e => dayRowHtml(e, false)).join('')}
+        ${hasUnpaid ? `<div class="m-actions"><button class="btn btn-outline btn-sm" onclick="openBatchPayMonth(${b.m})">Paiement reçu pour ${MONTHS[b.m]}…</button></div>` : ''}
       </div>
-      <div class="money-row">
-        <div><div class="money-label">Argent toujours dû par l'administration</div><div class="money-sub">${[nonPayeCount > 0 ? nonPayeCount + ' vacation(s) non réglée(s)' : '', bonusUnpaid > 0 ? 'journée(s) en plus (heures au-delà de 7 h)' : ''].filter(Boolean).join(' + ') || 'Tout est réglé'}</div></div>
-        <div class="money-amount ${aPercevoir>0?'due':'ok'}">${aPercevoir.toFixed(0)} €</div>
-      </div>
+    </details>`;
+  }).join('');
+
+  const otherYears = [...new Set(p.others.map(yearOf))].sort();
+  const othersBlock = (p.others.length || p.othersBonus > 0.004) ? `<div class="pd-h">Encore dû sur d’autres années</div>
+      <div class="pd-note" style="margin-top:0;"><b style="color:var(--rouge);">${fmtE0(p.othersReste)}</b>${p.othersBonus > 0.004 ? ' (dont ' + fmtE0(p.othersBonus) + ' de journées en plus)' : ''} : ${p.others.length ? 'ces vacations ne sont pas encore réglées.' : 'journées en plus non réglées.'}</div>
+      ${p.others.length ? `<div class="mdays">${p.others.map(e => dayRowHtml(e, true)).join('')}</div>` : ''}
+      <div class="m-actions">${[...new Set(otherYears.concat(allYears().filter(yy => yy !== y && getExtraLedger(yy).some(it => payerKeyOf(it.dept, it.corps) === p.key && it.dueMontant > 0))))].sort().map(yy => `<button class="btn btn-ghost btn-sm" onclick="gotoBilanYear(${yy})">Voir l’année ${yy}</button>`).join('')}</div>` : '';
+
+  const hasUnpaidAny = entries.some(e => e.statut === 'effectuee' && e.date && e.paiement !== 'paye' && payerOf(e).key === p.key);
+  el.innerHTML = `<div class="card">
+    <div class="card-title"><span>${isHomeDept(p.dept) ? '🏠 ' : ''}${escapeHtml(p.dept)}</span><span class="corps-tag ${p.corps}">${CORPS_LABELS[p.corps]}</span></div>
+    ${figs}${unknownBanner}
+    <div class="pd-h">Mois par mois, jour par jour</div>
+    <div class="pd-note" style="margin-top:0;">Touchez un mois pour voir chaque vacation. Touchez « Non payée » ou « Payée » pour noter un paiement (date et montant reçu).</div>
+    ${monthsWith.length ? `<div class="mtab">${head}${rows}</div>` : `<div class="empty" style="margin-top:8px;">Aucune vacation effectuée en ${y} pour ce département.</div>`}
+    ${p.ledger && p.ledger.extra ? `<div class="pd-note">Heures au-delà de 7 h : ${p.ledger.extra} journée${p.ledger.extra > 1 ? 's' : ''} en plus gagnée${p.ledger.extra > 1 ? 's' : ''}, ${p.ledger.bonusPaid} payée${p.ledger.bonusPaid > 1 ? 's' : ''}. Détail plus bas.</div>` : ''}
+    ${othersBlock}
+    <div class="pd-actions">
+      ${hasUnpaidAny ? `<button class="btn btn-primary" onclick="openBatchPayPayer()">Enregistrer un paiement reçu</button>` : ''}
+      ${p.count ? `<button class="btn btn-outline" onclick="printReleve()">Relevé ${y} détaillé : imprimer ou PDF</button>
+      <button class="btn btn-ghost" onclick="downloadReleveCSV()">Relevé ${y} en tableau (Excel)</button>` : ''}
     </div>
-    ${unknownRateEntries.length > 0 ? `<div class="banner banner-warning" style="margin:12px 0 0;">
-      <b>${unknownRateEntries.length} vacation(s) NON comptée(s) ci-dessus</b> — taux inconnu (${[...new Set(unknownRateEntries.map(e=>CORPS_LABELS[e.corps||'police']))].join(', ')}). Touchez "Modifier" sur ${unknownRateEntries.length>1?'ces vacations':'cette vacation'} pour indiquer le montant réel et qu'il soit compté.
-    </div>` : ''}`;
+  </div>`;
+}
 
-  renderBonusBox(bilanYear);
-  renderDeptBreakdown(unpaidEntries);
-
+function renderTypes(){
+  const el = document.getElementById('bilan-types');
+  if(!el) return;
+  const done = entries.filter(e => e.statut === 'effectuee' && e.date && yearOf(e) === bilanYear);
   const byType = {};
-  done.forEach(e => { byType[e.type] = (byType[e.type]||0) + 1; });
+  done.forEach(e => { byType[e.type] = (byType[e.type] || 0) + 1; });
   const maxType = Math.max(1, ...Object.values(byType));
-  const typesHtml = Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([type,count]) => `
+  el.innerHTML = Object.keys(byType).length
+    ? `<div style="font-size:13px; font-weight:800; color:var(--slate-light); margin-bottom:6px;">Par type de mission</div>` + Object.entries(byType).sort((a,b) => b[1] - a[1]).map(([type, count]) => `
     <div class="bilan-type-row">
       <div class="bilan-type-label">${escapeHtml(type)}</div>
       <div class="bilan-type-bar-outer"><div class="bilan-type-bar-inner" style="width:${(count/maxType)*100}%;"></div></div>
       <div class="bilan-type-count">${count}</div>
-    </div>`).join('');
-  document.getElementById('bilan-types').innerHTML = Object.keys(byType).length
-    ? `<div style="font-size:13px; font-weight:800; color:var(--slate-light); margin-bottom:6px;">Par type de mission</div>` + typesHtml
+    </div>`).join('')
     : '';
-
-  const monthRows = [];
-  let yearMontantTotal = 0;
-  for(let m=0; m<12; m++){
-    const monthDone = done.filter(e => new Date(e.date+'T00:00:00').getMonth() === m);
-    if(monthDone.length === 0) continue;
-    const h = monthDone.reduce((s,e)=>s+hoursOf(e),0);
-    const montant = monthDone.reduce((s,e)=>s+effectiveMontant(e),0);
-    const nonPaye = monthDone.filter(e=>e.paiement!=='paye').length;
-    yearMontantTotal += montant;
-    monthRows.push({ m, count: monthDone.length, h, montant, nonPaye });
-  }
-  const bonusItems = getBonusByDeptCorps(bilanYear).filter(it => it.extra > 0 && it.rate != null).map(it => Object.assign({}, it, { montantTotal: it.extra * it.rate }));
-  const yearBonusTotal = bonusItems.reduce((s,it) => s + it.montantTotal, 0);
-  const monthEl = document.getElementById('bilan-monthly');
-  if(monthRows.length === 0){
-    monthEl.innerHTML = `<div class="empty" style="padding:16px 0;">Aucune vacation effectuée cette année pour l'instant.</div>`;
-  } else {
-    monthEl.innerHTML =
-      `<div class="month-row head"><div>Mois</div><div>Vacations</div><div>Heures</div><div>Montant</div></div>` +
-      monthRows.map(r => `
-        <div class="month-row">
-          <div class="m-name">${MONTHS_SHORT[r.m]}</div>
-          <div>${r.count}</div>
-          <div>${r.h.toFixed(0)} h</div>
-          <div>${r.montant.toFixed(0)} € ${r.nonPaye > 0 ? `<span class="m-flag" title="${r.nonPaye} non payée(s)">⚠ non réglé</span>` : ''}</div>
-        </div>`).join('') +
-      (bonusItems.length > 0 ? `
-        <div class="month-row" style="border-top:2px solid var(--jaune-texte); background:var(--jaune-bg); margin-top:2px;">
-          <div class="m-name" style="grid-column:1/5; font-size:13px; letter-spacing:0.03em; color:var(--jaune-texte); font-weight:800; padding-top:4px;">Journées en plus (heures au-delà de 7 h), par département</div>
-        </div>` +
-        bonusItems.map(it => `
-        <div class="month-row" style="background:var(--jaune-bg);">
-          <div class="m-name" style="font-weight:600;">${escapeHtml(it.dept)}</div>
-          <div>—</div>
-          <div>—</div>
-          <div>${it.montantTotal.toFixed(0)} € ${it.bonusDue > 0 ? `<span class="m-flag">⚠ non réglé</span>` : ''}</div>
-        </div>`).join('') +
-        `<div class="month-row" style="font-weight:800; color:var(--encre); border-top:1.5px solid var(--gris-bord2);">
-          <div class="m-name">Total ${bilanYear} (gagné)</div>
-          <div>—</div>
-          <div>—</div>
-          <div>${(yearMontantTotal + yearBonusTotal).toFixed(0)} €</div>
-        </div>` : '');
-  }
 }
 
 function padCol(str, width){
@@ -2384,96 +2741,132 @@ function padCol(str, width){
   return str.length >= width ? str.slice(0, width) : str + ' '.repeat(width - str.length);
 }
 
-/* ---------- Mail à la RH : un mail par département, lisible dans n'importe quelle messagerie ---------- */
-let reportDept = null;
-function unpaidDone(){ return entries.filter(e => e.statut === 'effectuee' && e.paiement !== 'paye' && e.date).sort(sortChrono); }
-function reportDepts(){
-  const set = [];
-  unpaidDone().forEach(e => { const d = bucketDept(e); if(!set.includes(d)) set.push(d); });
-  getExtraLedger(new Date().getFullYear()).forEach(it => { if(it.rows.length && !set.includes(it.dept)) set.push(it.dept); });
-  return set;
+/* ---------- Mail à la RH : un mail par département (et par corps), lisible dans n'importe quelle messagerie ---------- */
+function reportData(p){
+  const year = bilanYear;
+  const st = payerStats(p, year);
+  const owedAll = entries.filter(e => owes(e) && payerOf(e).key === p.key).sort(sortChrono);
+  const unpaid = owedAll.filter(e => e.paiement !== 'paye');
+  const partial = owedAll.filter(isPartiel);
+  const ledger = st.ledger && st.ledger.rows.length ? [st.ledger] : [];
+  const totalVac = unpaid.reduce((s, e) => s + montantDu(e), 0);
+  const totalPartiel = partial.reduce((s, e) => s + resteDu(e), 0);
+  const unknown = unpaid.filter(montantInconnu).length;
+  const bonusMontant = ledger.reduce((s, it) => s + (it.dueMontant || 0), 0);
+  const already = owedAll.filter(e => Array.isArray(e.reclame) && e.reclame.length);
+  return { year, p, st, owedAll, unpaid, partial, ledger, totalVac, totalPartiel, unknown, bonusMontant, already, total: totalVac + totalPartiel + bonusMontant };
 }
-function currentReportDept(){ const ds = reportDepts(); if(!ds.includes(reportDept)) reportDept = ds[0] || null; return reportDept; }
-function setReportDept(d){ reportDept = d; renderReportPreview(); }
-function reportData(dept){
-  const year = new Date().getFullYear();
-  const unpaid = unpaidDone().filter(e => bucketDept(e) === dept);
-  const ledger = getExtraLedger(year).filter(it => it.dept === dept && it.rows.length);
-  const totalVac = unpaid.reduce((s,e) => s + effectiveMontant(e), 0);
-  const unknown = unpaid.filter(e => suggestedMontant(e) == null).length;
-  const bonusDays = ledger.reduce((s,it) => s + it.bonusDue, 0);
-  const bonusMontant = ledger.reduce((s,it) => s + (it.dueMontant || 0), 0);
-  return { year, dept, unpaid, ledger, totalVac, unknown, bonusDays, bonusMontant, total: totalVac + bonusMontant };
-}
-function buildReport(dept){
-  const r = reportData(dept);
-  const multi = reportDepts().length > 1;
+function buildReport(p){
+  const r = reportData(p);
+  const st = r.st;
   const who = profile.nom || '[Nom Prénom]';
-  const sign = [who, profile.matricule ? 'Matricule ' + profile.matricule : null, profile.brigade || null, 'Réserviste opérationnel' + (r.unpaid.concat(r.ledger.map(it => ({corps:it.corps}))).every(x => (x.corps || 'police') === 'police') ? ' de la police nationale, ' + gradeInfo().label.toLowerCase() : '')].filter(Boolean).join('\n');
-  const nothing = !r.unpaid.length && !r.ledger.length;
-  const subject = 'Réserve opérationnelle : ' + (r.unpaid.length ? r.unpaid.length + ' vacation' + (r.unpaid.length > 1 ? 's' : '') + ' non réglée' + (r.unpaid.length > 1 ? 's' : '') : 'heures au-delà de 7 h') + ' (' + who + ')';
+  const nothing = !r.owedAll.length && !r.ledger.length;
+  const nVac = r.unpaid.length, nPart = r.partial.length;
+  const relance = r.already.length > 0;
+  const subject = 'Réserve opérationnelle – ' + p.dept + ' : ' + (nVac ? nVac + ' vacation' + (nVac > 1 ? 's' : '') + ' non réglée' + (nVac > 1 ? 's' : '') : nPart ? 'vacation' + (nPart > 1 ? 's' : '') + ' réglée' + (nPart > 1 ? 's' : '') + ' en partie' : 'heures au-delà de 7 h') + (relance ? ' (relance)' : '') + ' – ' + who;
   if(nothing) return { subject, body: '', nothing: true, r };
-  const mixCorps = new Set(r.unpaid.map(e => e.corps || 'police')).size > 1;
+  const sign = [who, profile.matricule ? 'Matricule ' + profile.matricule : null, profile.brigade || null, 'Réserviste opérationnel' + (p.corps === 'police' ? ' de la police nationale, ' + gradeInfo().label.toLowerCase() : '')].filter(Boolean).join('\n');
+  const deptTxt = p.dept !== ND_LABEL ? ' pour le département ' + p.dept : '';
+  const pl = (n, s, pluriel) => n > 1 ? (pluriel || s + 's') : s;
   const L = [];
   L.push('Madame, Monsieur,', '');
-  if(r.unpaid.length){
-    L.push('Réserviste opérationnel, je vous signale que ' + (r.unpaid.length > 1 ? r.unpaid.length + ' vacations effectuées n’ont' : 'une vacation effectuée n’a') + ' pas encore été réglée' + (r.unpaid.length > 1 ? 's' : '') + ' à ce jour' + (multi || dept !== 'Département non précisé' ? ' (' + dept + ')' : '') + '.');
-  } else {
-    L.push('Réserviste opérationnel, je souhaite faire le point sur les heures effectuées au-delà de 7 h lors de mes vacations' + (dept !== 'Département non précisé' ? ' (' + dept + ')' : '') + '.');
+  if(nVac) L.push('Réserviste opérationnel, je vous signale que ' + (nVac > 1 ? nVac + ' vacations effectuées' + deptTxt + ' n’ont' : 'une vacation effectuée' + deptTxt + ' n’a') + ' pas encore été réglée' + (nVac > 1 ? 's' : '') + ' à ce jour.');
+  else if(nPart) L.push('Réserviste opérationnel, je vous signale que ' + (nPart > 1 ? nPart + ' vacations effectuées' + deptTxt + ' n’ont été réglées' : 'une vacation effectuée' + deptTxt + ' n’a été réglée') + ' qu’en partie.');
+  else L.push('Réserviste opérationnel, je souhaite faire le point sur les heures effectuées au-delà de 7 h lors de mes vacations' + deptTxt + '.');
+  if(relance){
+    const dates = [...new Set(r.already.flatMap(e => e.reclame))].sort().map(shortDate);
+    const quand = ' le ' + dates.join(', le ');
+    if(r.already.length === r.owedAll.length) L.push((r.owedAll.length > 1 ? 'Je vous les avais déjà signalées' : 'Je vous l’avais déjà signalée') + quand + ', sans règlement à ce jour.');
+    else L.push((r.already.length > 1 ? r.already.length + ' d’entre elles vous ont déjà été signalées' : 'L’une d’elles vous a déjà été signalée') + quand + ', sans règlement à ce jour.');
   }
+
   L.push('', 'EN RÉSUMÉ');
-  if(r.unpaid.length) L.push('- Vacations non réglées : ' + r.unpaid.length + ', soit ' + fmtEUR(r.totalVac) + (r.unknown ? ' (hors ' + r.unknown + ' vacation' + (r.unknown > 1 ? 's' : '') + ' au montant à préciser)' : ''));
+  if(st.count){
+    const paidN = st.done.filter(e => e.paiement === 'paye').length;
+    L.push('- Vacations effectuées en ' + r.year + ' : ' + st.count + ' (' + fmtH(st.hours) + ')');
+    L.push('- Déjà réglées : ' + (paidN ? paidN + ' (reçu ' + fmtEUR(st.vacRecu) + ')' : 'aucune'));
+  }
+  if(nVac){
+    const autres = r.unpaid.filter(e => yearOf(e) !== r.year);
+    const ans = [...new Set(autres.map(yearOf))].sort();
+    L.push('- Non réglées : ' + nVac + ', soit ' + fmtEUR(r.totalVac) + (r.unknown ? ' (hors ' + r.unknown + ' ' + pl(r.unknown, 'vacation') + ' au montant à préciser)' : '') + (autres.length ? ', dont ' + autres.length + ' de ' + ans.join(' et ') : ''));
+  }
+  if(nPart) L.push('- Réglées en partie : ' + nPart + ', il manque ' + fmtEUR(r.totalPartiel));
   r.ledger.forEach(it => {
-    L.push('- Heures au-delà de 7 h en ' + r.year + (r.ledger.length > 1 ? ' (' + (it.corps === 'police' ? 'police' : 'gendarmerie') + ')' : '') + ' : ' + fmtH(it.excess) + (it.extra ? ', soit ' + it.extra + ' journée' + (it.extra > 1 ? 's' : '') + ' supplémentaire' + (it.extra > 1 ? 's' : '') + (it.bonusPaid ? ' dont ' + it.bonusPaid + ' déjà réglée' + (it.bonusPaid > 1 ? 's' : '') : '') + (it.dueMontant ? ', reste ' + fmtEUR(it.dueMontant) : '') : ''));
+    L.push('- Heures au-delà de 7 h en ' + r.year + ' : ' + fmtH(it.excess) + (it.extra ? ', soit ' + it.extra + ' ' + pl(it.extra, 'journée') + ' ' + pl(it.extra, 'supplémentaire') + (it.bonusPaid ? ' dont ' + it.bonusPaid + ' déjà ' + pl(it.bonusPaid, 'réglée') : '') + (it.dueMontant ? ', reste ' + fmtEUR(it.dueMontant) : '') : ''));
   });
-  if(r.total > 0) L.push('- Total demandé : ' + fmtEUR(r.total));
-  if(r.unpaid.length){
-    L.push('', 'VACATIONS NON RÉGLÉES');
-    r.unpaid.forEach((e, i) => {
-      const h = hoursOf(e), m = suggestedMontant(e);
-      const quand = longDate(e.date).replace(/^./, c => c.toUpperCase()) + ' ' + new Date(e.date+'T00:00:00').getFullYear();
-      L.push((i + 1) + '. ' + quand + (e.debut && e.fin ? ', de ' + hm(e.debut) + ' à ' + hm(e.fin) + ' (' + fmtH(h) + (e.pause ? ', pause de ' + e.pause + ' min déduite' : '') + ')' : ''));
-      L.push('   ' + e.type + ([e.lieu, e.ville].filter(Boolean).length ? ', ' + [e.lieu, e.ville].filter((x, k, a) => x && a.indexOf(x) === k).join(', ') : '') + (mixCorps ? ' (' + CORPS_LABELS[e.corps || 'police'] + ')' : ''));
-      L.push('   Montant : ' + (m != null ? fmtEUR(m) : 'à préciser'));
+  if(r.total > 0) L.push('- Total restant dû : ' + fmtEUR(r.total));
+
+  if(st.count){
+    L.push('', 'MOIS PAR MOIS (' + r.year + ')');
+    st.months.filter(b => b.list.length).forEach(b => {
+      const n = b.list.length;
+      const np = b.list.filter(e => e.paiement !== 'paye').length;
+      const pa = b.list.filter(isPartiel).length;
+      const paidN = n - np;
+      const parts = [n + ' ' + pl(n, 'effectuée'), paidN ? paidN + ' ' + pl(paidN, 'réglée') : 'aucune réglée'];
+      if(np) parts.push(np + ' non ' + pl(np, 'réglée'));
+      if(pa) parts[1] += ' (dont ' + pa + ' en partie seulement)';
+      L.push('- ' + cap(MONTHS[b.m]) + ' : ' + parts.join(', ') + (b.reste > 0.004 ? ' : reste ' + fmtEUR(b.reste) : ''));
     });
   }
+
+  if(nVac){
+    L.push('', 'DÉTAIL DES VACATIONS NON RÉGLÉES');
+    let lastM = '';
+    r.unpaid.forEach((e, i) => {
+      const d = new Date(e.date + 'T00:00:00');
+      const mk = cap(MONTHS[d.getMonth()]) + ' ' + d.getFullYear();
+      if(mk !== lastM){ L.push('', mk); lastM = mk; }
+      const m = suggestedMontant(e);
+      const place = placeList(e);
+      L.push((i + 1) + '. ' + cap(longDate(e.date)) + ' ' + d.getFullYear() + (e.debut && e.fin ? ', de ' + hm(e.debut) + ' à ' + hm(e.fin) + ' (' + fmtH(hoursOf(e)) + (e.pause ? ', pause de ' + e.pause + ' min déduite' : '') + ')' : ''));
+      L.push('   ' + e.type + (place ? ', ' + place : ''));
+      L.push('   Montant : ' + (m != null ? fmtEUR(m) : 'à préciser') + (Array.isArray(e.reclame) && e.reclame.length ? ' (déjà signalée le ' + e.reclame.map(shortDate).join(', le ') + ')' : ''));
+    });
+  }
+  if(nPart){
+    L.push('', 'VACATIONS RÉGLÉES EN PARTIE');
+    r.partial.forEach(e => L.push('- ' + shortDate(e.date) + (e.debut && e.fin ? ', de ' + hm(e.debut) + ' à ' + hm(e.fin) : '') + ', ' + e.type + ' : attendu ' + fmtEUR(montantDu(e)) + ', reçu ' + fmtEUR(montantRecu(e)) + (e.payeLe ? ' le ' + shortDate(e.payeLe) : '') + ', il manque ' + fmtEUR(resteDu(e))));
+  }
   r.ledger.forEach(it => {
-    L.push('', 'HEURES AU-DELÀ DE 7 H EN ' + r.year + (r.ledger.length > 1 ? ' (' + CORPS_LABELS[it.corps].toUpperCase() + ')' : ''));
+    L.push('', 'HEURES AU-DELÀ DE 7 H EN ' + r.year);
     L.push('Les vacations suivantes ont duré plus de 7 heures :');
-    it.rows.forEach(x => L.push('- ' + new Date(x.e.date+'T00:00:00').toLocaleDateString('fr-FR') + ', de ' + hm(x.e.debut) + ' à ' + hm(x.e.fin) + ' : ' + fmtH(x.h) + (x.e.pause ? ' (pause de ' + x.e.pause + ' min déduite)' : '') + ', soit ' + fmtH(x.ex) + ' au-delà de 7 h'));
+    it.rows.forEach(x => L.push('- ' + shortDate(x.e.date) + ', de ' + hm(x.e.debut) + ' à ' + hm(x.e.fin) + ' : ' + fmtH(x.h) + (x.e.pause ? ' (pause de ' + x.e.pause + ' min déduite)' : '') + ', soit ' + fmtH(x.ex) + ' au-delà de 7 h'));
     L.push('Total : ' + fmtH(it.excess) + ' au-delà de 7 h.');
-    if(it.extra) L.push('' + (it.extra ? 'Par tranche de 7 heures, cela représente ' + it.extra + ' journée' + (it.extra > 1 ? 's' : '') + ' supplémentaire' + (it.extra > 1 ? 's' : '') + (it.pending > 0.0001 ? ', et il reste ' + fmtH(it.pending) + ' en compte.' : '.') : ''));
+    if(it.extra) L.push('Par tranche de 7 heures, cela représente ' + it.extra + ' ' + pl(it.extra, 'journée') + ' ' + pl(it.extra, 'supplémentaire') + (it.pending > 0.0001 ? ', et il reste ' + fmtH(it.pending) + ' en compte.' : '.'));
     L.push('Pourriez-vous me confirmer que ces heures sont bien prises en compte, et de quelle manière elles sont indemnisées ?');
   });
-  L.push('', 'Je reste à votre disposition pour tout justificatif.', '', 'Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations respectueuses.', '', sign);
+  L.push('', 'Je tiens à votre disposition le relevé détaillé de mes vacations (mois par mois, jour par jour) ainsi que tout justificatif.', '', 'Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations respectueuses.', '', sign);
   return { subject, body: L.join('\n'), nothing: false, r };
 }
-function buildReportText(){ const d = currentReportDept(); return d ? buildReport(d).body : ''; }
 
 function renderReportPreview(){
   const el = document.getElementById('report-preview');
   if(!el) return;
-  const depts = reportDepts(); const dept = currentReportDept();
-  const chips = document.getElementById('report-depts');
-  if(chips) chips.innerHTML = depts.length > 1 ? `<div class="mail-note">Chaque département paie ses propres vacations : un mail par département.</div><div class="filters">` + depts.map(d => `<button type="button" class="filter-chip ${d === dept ? 'active' : ''}" onclick="setReportDept('${escapeHtml(d).replace(/'/g, '&#39;')}')">${escapeHtml(d)}</button>`).join('') + `</div>` : '';
-  const rep = dept ? buildReport(dept) : { nothing: true };
+  const p = currentPayer();
+  const sub = document.getElementById('mail-card-sub');
+  if(sub) sub.textContent = p ? payerTitle(p) : '';
+  const rep = p ? buildReport(p) : { nothing: true };
   const btns = document.getElementById('report-btns');
   if(rep.nothing){
-    el.innerHTML = `<div class="empty">Rien à réclamer : toutes vos vacations effectuées sont notées payées, et aucune n’a dépassé 7 h.</div>`;
+    el.innerHTML = `<div class="empty">${p ? 'Rien à réclamer pour ' + escapeHtml(payerTitle(p)) + ' : tout est noté payé, et aucune vacation n’a dépassé 7 h en ' + bilanYear + '.' : 'Rien à réclamer.'}</div>`;
     if(btns) btns.style.display = 'none';
   } else {
     if(btns) btns.style.display = '';
-    el.innerHTML = `<div class="mail">
+    el.innerHTML = (payerList.length > 1 ? `<div class="mail-note">Un mail par département : pour un autre département, touchez-le dans la liste « Par département ».</div>` : '') + `<div class="mail">
       <div class="mail-head"><div><span>À</span>${profile.rhMail ? escapeHtml(profile.rhMail) : '<i>adresse de la RH à indiquer dans « Profil »</i>'}</div><div><span>Objet</span>${escapeHtml(rep.subject)}</div></div>
       <div class="mail-body">${escapeHtml(rep.body)}</div></div>`;
   }
-  const lastSent = localStorage.getItem('reserve_last_report_sent');
   const statusEl = document.getElementById('report-last-sent');
   if(statusEl){
-    if(lastSent){
+    const map = readJSON('reserve_report_sent_by_payer', {});
+    let lastSent = p && map[p.key] ? map[p.key] : null;
+    if(!lastSent && !Object.keys(map).length && payerList.length <= 1) lastSent = localStorage.getItem('reserve_last_report_sent');
+    if(lastSent && !rep.nothing){
       const d = new Date(lastSent);
       const daysAgo = Math.round((Date.now() - d.getTime()) / 86400000);
-      statusEl.textContent = 'Dernier mail préparé le ' + d.toLocaleDateString('fr-FR') + (daysAgo > 0 ? ' (il y a ' + daysAgo + ' j)' : ' (aujourd’hui)') + (daysAgo >= 15 ? '. Sans réponse, vous pouvez relancer.' : '');
+      statusEl.textContent = 'Dernier mail envoyé le ' + d.toLocaleDateString('fr-FR') + (daysAgo > 0 ? ' (il y a ' + daysAgo + ' j)' : ' (aujourd’hui)') + (daysAgo >= 15 ? '. Sans réponse, vous pouvez relancer : le mail le précise.' : '');
       statusEl.style.color = daysAgo >= 15 ? 'var(--rouge)' : 'var(--slate)';
     } else {
       statusEl.textContent = '';
@@ -2481,77 +2874,186 @@ function renderReportPreview(){
   }
 }
 
+/* Note la date d'envoi sur chaque vacation réclamée : le mail suivant dira « déjà signalée le … ». */
 function markReportSent(){
-  const dept = currentReportDept();
-  const ids = unpaidDone().filter(e => bucketDept(e) === dept).map(e => e.id);
-  let old = [];
-  try{ old = JSON.parse(localStorage.getItem('reserve_last_report_ids') || '[]'); }catch(err){}
-  localStorage.setItem('reserve_last_report_sent', new Date().toISOString());
-  localStorage.setItem('reserve_last_report_ids', JSON.stringify([...new Set(old.concat(ids))]));
-  renderReportPreview();
-  renderList();
+  const p = currentPayer();
+  if(!p) return;
+  const today = toLocalISO(new Date());
+  const owed = entries.filter(e => owes(e) && payerOf(e).key === p.key);
+  owed.forEach(e => { const a = Array.isArray(e.reclame) ? e.reclame.slice() : []; if(!a.includes(today)) a.push(today); e.reclame = a; });
+  persist();
+  try{
+    const now = new Date().toISOString();
+    localStorage.setItem('reserve_last_report_sent', now);
+    const map = readJSON('reserve_report_sent_by_payer', {}); map[p.key] = now;
+    localStorage.setItem('reserve_report_sent_by_payer', JSON.stringify(map));
+    const old = readJSON('reserve_last_report_ids', []);
+    localStorage.setItem('reserve_last_report_ids', JSON.stringify([...new Set(old.concat(owed.map(e => e.id)))]));
+  }catch(err){}
+  closeDlg();
+  renderAll();
+  showToast('Noté : mail envoyé le ' + shortDate(today));
+}
+function askReportSent(){
+  openDlg(`<h2 id="dlg-title">Mail envoyé ?</h2>
+    <p>Si vous l’avez envoyé, l’appli note la date sur chaque vacation réclamée. Le prochain mail indiquera « déjà signalée le … ».</p>
+    <div class="dlg-btns"><button class="btn btn-primary" onclick="markReportSent()">Oui, je l’ai envoyé</button><button class="btn btn-ghost" onclick="closeDlg()">Pas encore</button></div>`);
 }
 
 function copyReport(){
-  const dept = currentReportDept(); if(!dept) return;
-  const rep = buildReport(dept); if(rep.nothing) return;
+  const p = currentPayer(); if(!p) return;
+  const rep = buildReport(p); if(rep.nothing) return;
   const text = 'Objet : ' + rep.subject + '\n\n' + rep.body;
+  const ok = () => { showToast('Texte copié : collez-le dans votre mail'); setTimeout(askReportSent, 1200); };
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(() => { showToast('Texte copié : collez-le dans votre mail'); markReportSent(); }).catch(() => fallbackCopy(text));
-  } else fallbackCopy(text);
+    navigator.clipboard.writeText(text).then(ok).catch(() => { if(fallbackCopy(text)) ok(); });
+  } else if(fallbackCopy(text)) ok();
 }
 
 function emailReport(){
-  const dept = currentReportDept(); if(!dept) return;
-  const rep = buildReport(dept); if(rep.nothing) return;
-  const url = 'mailto:' + encodeURIComponent(profile.rhMail || '') + '?subject=' + encodeURIComponent(rep.subject) + '&body=' + encodeURIComponent(rep.body);
+  const p = currentPayer(); if(!p) return;
+  const rep = buildReport(p); if(rep.nothing) return;
+  const url = 'mailto:' + encodeURIComponent(profile.rhMail || '').replace(/%40/g, '@') + '?subject=' + encodeURIComponent(rep.subject) + '&body=' + encodeURIComponent(rep.body);
+  if(url.length > 1900) showToast('Mail long : s’il arrive coupé, utilisez « Copier le texte »');
   window.location.href = url;
-  markReportSent();
+  setTimeout(askReportSent, 900);
 }
-/* Relevé à imprimer ou à enregistrer en PDF, à joindre au mail : un vrai tableau, que le mail en texte ne peut pas offrir. */
-function printReleve(){
-  const dept = currentReportDept(); if(!dept) return;
-  const rep = buildReport(dept); if(rep.nothing) return;
-  const r = rep.r; const td = x => '<td>' + x + '</td>';
-  const ident = [profile.nom || '[Nom Prénom]', profile.matricule ? 'Matricule ' + escapeHtml(profile.matricule) : '', profile.brigade ? escapeHtml(profile.brigade) : ''].filter(Boolean).map((x, i) => i ? x : escapeHtml(x)).join(' · ');
-  let h = `<h1>Relevé des vacations non réglées</h1><p class="pr-id">${ident}<br>${escapeHtml(dept)} · établi le ${new Date().toLocaleDateString('fr-FR')}</p>`;
-  if(r.unpaid.length){
-    h += `<table><thead><tr><th>N°</th><th>Date</th><th>Horaires</th><th>Durée</th><th>Mission</th><th>Lieu</th><th class="num">Montant</th></tr></thead><tbody>` +
-      r.unpaid.map((e, i) => { const m = suggestedMontant(e); return '<tr>' + td(i + 1) + td(new Date(e.date+'T00:00:00').toLocaleDateString('fr-FR')) + td(e.debut && e.fin ? hm(e.debut) + ' – ' + hm(e.fin) : '') + td(e.debut && e.fin ? fmtH(hoursOf(e)) : '') + td(escapeHtml(e.type)) + td(escapeHtml([e.lieu, e.ville].filter((x, k, a) => x && a.indexOf(x) === k).join(', '))) + '<td class="num">' + (m != null ? fmtEUR(m) : 'à préciser') + '</td></tr>'; }).join('') +
-      `</tbody><tfoot><tr><td colspan="6">Total des vacations non réglées</td><td class="num">${fmtEUR(r.totalVac)}</td></tr></tfoot></table>`;
+
+/* ---------- Relevé détaillé : mois par mois puis jour par jour, ce qui a été fait, payé, et ce qui reste ---------- */
+function payStatusHtml(e){
+  if(isPartiel(e)) return 'Payée en partie' + (e.payeLe ? ' le ' + shortDate(e.payeLe) : '') + '<br><small>reçu ' + fmtEUR(montantRecu(e)) + '</small>';
+  if(e.paiement === 'paye') return 'Payée' + (e.payeLe ? ' le ' + shortDate(e.payeLe) : '');
+  return 'NON PAYÉE' + (Array.isArray(e.reclame) && e.reclame.length ? '<br><small>réclamée le ' + e.reclame.map(shortDate).join(', ') + '</small>' : '');
+}
+function buildReleveHtml(p, year){
+  const st = payerStats(p, year);
+  const td = x => '<td>' + x + '</td>', tdn = x => '<td class="num">' + x + '</td>';
+  const ident = [profile.nom || '[Nom Prénom]', profile.matricule ? 'Matricule ' + profile.matricule : '', profile.brigade || '', p.corps === 'police' ? 'Réserviste opérationnel de la police nationale, ' + gradeInfo().label.toLowerCase() : 'Réserviste opérationnel, gendarmerie'].filter(Boolean).map(escapeHtml).join(' · ');
+  let estime = false;
+  let h = `<h1>Relevé des vacations ${year}</h1><p class="pr-id">${ident}<br>Département payeur : <b>${escapeHtml(p.dept)}</b> · ${CORPS_LABELS[p.corps]} · établi le ${new Date().toLocaleDateString('fr-FR')}</p>`;
+  const months = st.months.filter(b => b.list.length);
+  if(months.length){
+    h += `<h2>1. Récapitulatif mois par mois</h2><table><thead><tr><th>Mois</th><th class="num">Vacations faites</th><th class="num">Heures</th><th class="num">Montant dû</th><th class="num">Payées</th><th class="num">Reçu</th><th class="num">Reste dû</th></tr></thead><tbody>` +
+      months.map(b => `<tr>${td(cap(MONTHS[b.m]))}${tdn(b.list.length)}${tdn(fmtH(b.hours))}${tdn(fmtEUR(b.du))}${tdn(b.nPaid + ' / ' + b.list.length)}${tdn(fmtEUR(b.recu))}<td class="num ${b.nOwe ? 'pr-np' : ''}">${b.reste > 0.004 ? fmtEUR(b.reste) : (b.nOwe ? 'à préciser' : 'réglé')}</td></tr>`).join('') +
+      `</tbody><tfoot><tr>${td('Total ' + year)}${tdn(st.count)}${tdn(fmtH(st.hours))}${tdn(fmtEUR(st.vacDu))}${tdn(st.nPaid + ' / ' + st.count)}${tdn(fmtEUR(st.vacRecu))}${tdn(fmtEUR(st.vacReste))}</tr></tfoot></table>`;
+    h += `<h2>2. Détail jour par jour</h2><table><thead><tr><th>Date</th><th>Horaires</th><th class="num">Durée</th><th>Mission, lieu</th><th class="num">Montant dû</th><th>Paiement</th><th class="num">Reste dû</th></tr></thead><tbody>`;
+    months.forEach(b => {
+      h += `<tr class="pr-month"><td colspan="7">${cap(MONTHS[b.m])} ${year} : ${b.list.length} ${b.list.length > 1 ? 'vacations' : 'vacation'}</td></tr>`;
+      b.list.forEach(e => {
+        const d = new Date(e.date + 'T00:00:00');
+        const est = e.montant == null && !montantInconnu(e); if(est) estime = true;
+        const place = placeList(e);
+        h += '<tr>' + td(d.toLocaleDateString('fr-FR', { weekday:'short' }).replace('.', '') + ' ' + shortDate(e.date)) + td(e.debut && e.fin ? hm(e.debut) + ' – ' + hm(e.fin) : '') + tdn(e.debut && e.fin ? fmtH(hoursOf(e)) : '') +
+          td(escapeHtml(e.type) + (place ? '<br><small>' + escapeHtml(place) + '</small>' : '')) + tdn(montantInconnu(e) ? 'à préciser' : fmtEUR(montantDu(e)) + (est ? ' *' : '')) +
+          `<td class="${owes(e) ? 'pr-np' : ''}">${payStatusHtml(e)}</td>` + tdn(resteDu(e) > 0.004 ? fmtEUR(resteDu(e)) : (owes(e) ? 'à préciser' : '–')) + '</tr>';
+      });
+      h += `<tr class="pr-sub"><td colspan="4">Sous-total ${MONTHS[b.m]} (${b.nPaid} / ${b.list.length} payées, reçu ${fmtEUR(b.recu)})</td>${tdn(fmtEUR(b.du))}${td('')}${tdn(fmtEUR(b.reste))}</tr>`;
+    });
+    h += `</tbody></table>`;
   }
-  r.ledger.forEach(it => {
-    h += `<h2>Heures au-delà de 7 h en ${r.year}${r.ledger.length > 1 ? ' (' + CORPS_LABELS[it.corps] + ')' : ''}</h2><table><thead><tr><th>Date</th><th>Horaires</th><th>Durée</th><th class="num">Au-delà de 7 h</th><th class="num">Compte</th></tr></thead><tbody>` +
-      it.rows.map(x => '<tr>' + td(new Date(x.e.date+'T00:00:00').toLocaleDateString('fr-FR')) + td(hm(x.e.debut) + ' – ' + hm(x.e.fin)) + td(fmtH(x.h)) + '<td class="num">' + fmtH(x.ex) + '</td><td class="num">' + fmtH(x.cumul) + '</td></tr>').join('') +
-      `</tbody><tfoot><tr><td colspan="3">Total : ${it.extra} journée${it.extra > 1 ? 's' : ''} supplémentaire${it.extra > 1 ? 's' : ''} (tranches de 7 h), ${fmtH(it.pending)} en compte${it.bonusPaid ? ', ' + it.bonusPaid + ' déjà réglée' + (it.bonusPaid > 1 ? 's' : '') : ''}</td><td class="num">${fmtH(it.excess)}</td><td class="num">${it.dueMontant ? fmtEUR(it.dueMontant) : ''}</td></tr></tfoot></table>`;
+  let n = months.length ? 3 : 1;
+  if(st.ledger && st.ledger.rows.length){
+    const it = st.ledger;
+    h += `<h2>${n++}. Heures au-delà de 7 h en ${year}</h2><table><thead><tr><th>Date</th><th>Horaires</th><th>Durée</th><th class="num">Au-delà de 7 h</th><th class="num">Compte</th></tr></thead><tbody>` +
+      it.rows.map(x => '<tr>' + td(shortDate(x.e.date)) + td(hm(x.e.debut) + ' – ' + hm(x.e.fin)) + td(fmtH(x.h)) + tdn(fmtH(x.ex)) + tdn(fmtH(x.cumul)) + '</tr>').join('') +
+      `</tbody><tfoot><tr><td colspan="3">Total : ${it.extra} journée${it.extra > 1 ? 's' : ''} supplémentaire${it.extra > 1 ? 's' : ''} (tranches de 7 h), ${fmtH(it.pending)} en compte${it.bonusPaid ? ', ' + it.bonusPaid + ' déjà réglée' + (it.bonusPaid > 1 ? 's' : '') : ''}</td>${tdn(fmtH(it.excess))}${tdn(it.dueMontant ? 'reste ' + fmtEUR(it.dueMontant) : '')}</tr></tfoot></table>`;
+  }
+  if(st.others.length){
+    h += `<h2>${n++}. Vacations d’autres années encore non réglées</h2><table><thead><tr><th>Date</th><th>Horaires</th><th>Mission, lieu</th><th class="num">Montant dû</th><th>Paiement</th><th class="num">Reste dû</th></tr></thead><tbody>` +
+      st.others.map(e => { const est = e.montant == null && !montantInconnu(e); if(est) estime = true; const place = placeList(e);
+        return '<tr>' + td(shortDate(e.date)) + td(e.debut && e.fin ? hm(e.debut) + ' – ' + hm(e.fin) : '') + td(escapeHtml(e.type) + (place ? '<br><small>' + escapeHtml(place) + '</small>' : '')) + tdn(montantInconnu(e) ? 'à préciser' : fmtEUR(montantDu(e)) + (est ? ' *' : '')) + `<td class="pr-np">${payStatusHtml(e)}</td>` + tdn(resteDu(e) > 0.004 ? fmtEUR(resteDu(e)) : 'à préciser') + '</tr>'; }).join('') +
+      `</tbody><tfoot><tr><td colspan="5">Total d’autres années</td>${tdn(fmtEUR(st.othersVac))}</tr></tfoot></table>`;
+  }
+  h += `<div class="pr-totaux">
+    <div><span>Montant dû pour ${year}${st.bonusEarned ? ' (dont ' + fmtEUR(st.bonusEarned) + ' de journées en plus)' : ''}</span><span>${fmtEUR(st.du)}</span></div>
+    <div><span>Déjà reçu</span><span>${fmtEUR(st.recu)}</span></div>
+    <div><span>Reste dû pour ${year}</span><span>${fmtEUR(st.reste)}</span></div>
+    ${st.othersReste > 0.004 ? `<div><span>Reste dû sur d’autres années</span><span>${fmtEUR(st.othersReste)}</span></div>` : ''}
+    <div class="big"><span>Reste à payer</span><span>${fmtEUR(st.reste + st.othersReste)}</span></div>
+  </div>`;
+  const notes = [];
+  if(estime) notes.push('* Montant estimé d’après le barème du grade (' + gradeInfo().label + ', ' + (p.corps === 'police' ? 'zone de la vacation' : 'taux indiqué') + '), à confirmer par le service.');
+  if(st.unknown.length) notes.push(st.unknown.length + ' vacation' + (st.unknown.length > 1 ? 's' : '') + ' au montant à préciser, non comptée' + (st.unknown.length > 1 ? 's' : '') + ' dans les totaux.');
+  notes.push('Relevé établi par l’intéressé à partir de son suivi personnel des vacations.');
+  h += `<p class="pr-foot">${notes.map(escapeHtml).join('<br>')}</p><div class="pr-sign"><span>Fait à ______________________, le ______________</span><span>Signature :</span></div>`;
+  return h;
+}
+function printReleve(){
+  const p = currentPayer();
+  if(!p){ showToast('Aucune vacation effectuée'); return; }
+  document.getElementById('print-area').innerHTML = buildReleveHtml(p, bilanYear);
+  try{ window.print(); }catch(err){ showToast('Impression impossible ici : utilisez le relevé en tableau'); }
+}
+
+/* Même relevé en tableau (CSV, s'ouvre avec Excel, Numbers ou LibreOffice) : une ligne par vacation. */
+function slugify(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase(); }
+function downloadFile(content, filename, mime){
+  try{
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
+    const a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  }catch(err){ return false; }
+}
+function buildReleveCSV(p, year){
+  const st = payerStats(p, year);
+  const list = st.done.concat(st.others).sort(sortChrono);
+  const num = n => (n == null || n === '' || isNaN(n)) ? '' : String(round2(n)).replace('.', ',');
+  const q = v => { let s = String(v == null ? '' : v); if(/^[=+\-@]/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ['Département','Corps','Année','Mois','Date','Jour','Début','Fin','Pause (min)','Durée (h)','Mission','Lieu','Ville','Montant dû (€)','Montant estimé','Paiement','Payée le','Montant reçu (€)','Reste dû (€)','Réclamée le'];
+  const rows = list.map(e => {
+    const d = new Date(e.date + 'T00:00:00');
+    return [p.dept, CORPS_LABELS[p.corps], d.getFullYear(), cap(MONTHS[d.getMonth()]), shortDate(e.date), d.toLocaleDateString('fr-FR', { weekday:'long' }),
+      e.debut || '', e.fin || '', e.pause || '', e.debut && e.fin ? num(hoursOf(e)) : '', e.type, e.lieu || '', e.ville || '',
+      montantInconnu(e) ? '' : num(montantDu(e)), (e.montant == null && !montantInconnu(e)) ? 'oui' : '',
+      isPartiel(e) ? 'Payée en partie' : (e.paiement === 'paye' ? 'Payée' : 'Non payée'), shortDate(e.payeLe),
+      e.paiement === 'paye' ? num(montantRecu(e)) : '', num(resteDu(e)), (Array.isArray(e.reclame) ? e.reclame : []).map(shortDate).join(' ')];
   });
-  if(r.total > 0) h += `<p class="pr-total">Total demandé : ${fmtEUR(r.total)}</p>`;
-  document.getElementById('print-area').innerHTML = h;
-  window.print();
+  return '﻿' + [head].concat(rows).map(r => r.map(q).join(';')).join('\r\n') + '\r\n';
+}
+function downloadReleveCSV(){
+  const p = currentPayer();
+  if(!p){ showToast('Aucune vacation effectuée'); return; }
+  const st = payerStats(p, bilanYear);
+  if(!st.done.length && !st.others.length){ showToast('Aucune vacation à mettre dans le tableau'); return; }
+  const fname = 'releve-' + slugify(p.dept) + '-' + p.corps + '-' + bilanYear + '.csv';
+  if(downloadFile(buildReleveCSV(p, bilanYear), fname, 'text/csv;charset=utf-8')) showToast('Tableau téléchargé : il s’ouvre avec Excel ou Numbers');
+  else showToast('Téléchargement impossible sur cet appareil');
 }
 
 function fallbackCopy(text){
   const ta = document.createElement('textarea');
-  ta.value = text; document.body.appendChild(ta); ta.select();
-  try{ document.execCommand('copy'); showToast('Rapport copié'); }catch(e){ showToast('Copie impossible sur ce navigateur'); }
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
   document.body.removeChild(ta);
+  if(!ok) showToast('Copie impossible sur ce navigateur');
+  return ok;
 }
 
-/* ---------- Export / Import ---------- */
+/* ---------- Export / Import ----------
+   v2.3 : la sauvegarde contient aussi les compteurs « journées en plus payées » et l'historique des mails envoyés
+   (avant, ils étaient perdus en changeant de téléphone). Les anciennes sauvegardes se restaurent comme avant. */
+const EXTRA_KEYS = ['reserve_last_report_ids', 'reserve_last_report_sent', 'reserve_report_sent_by_payer'];
+function isExtraKey(k){ return typeof k === 'string' && (k.indexOf('reserve_bonus_paid_') === 0 || EXTRA_KEYS.includes(k)); }
+function collectExtras(){
+  const x = {};
+  try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(isExtraKey(k)) x[k] = localStorage.getItem(k); } }catch(e){}
+  return x;
+}
 function exportData(){
-  const blob = new Blob([JSON.stringify({ entries, habilitations, profile }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'sauvegarde-reserve-' + new Date().toISOString().slice(0,10) + '.json';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  localStorage.setItem('reserve_last_backup', new Date().toISOString());
+  const data = { app: 'Planning RO', version: APP_VERSION, exportedAt: new Date().toISOString(), entries, habilitations, profile, extras: collectExtras() };
+  if(!downloadFile(JSON.stringify(data, null, 2), 'sauvegarde-reserve-' + toLocalISO(new Date()) + '.json', 'application/json')){ showToast('Téléchargement impossible sur cet appareil'); return; }
+  try{ localStorage.setItem('reserve_last_backup', new Date().toISOString()); }catch(e){}
   showToast('Sauvegarde téléchargée');
   renderBackupReminder();
 }
 function importData(file){
   if(!file) return;
   const status = document.getElementById('import-status');
+  const input = document.getElementById('import-file');
   const reader = new FileReader();
   reader.onload = function(ev){
     try{
@@ -2559,15 +3061,21 @@ function importData(file){
       const newEntries = Array.isArray(parsed) ? parsed : (parsed.entries || []);
       const newHabil = Array.isArray(parsed) ? [] : (parsed.habilitations || []);
       const newProfile = Array.isArray(parsed) ? {} : (parsed.profile || {});
+      if(!Array.isArray(newEntries) || !Array.isArray(newHabil) || typeof newProfile !== 'object' || newProfile === null) throw new Error('format');
       const ok = confirm('Restaurer ' + newEntries.length + ' vacation(s) ? Cela remplacera les données actuelles.');
-      if(!ok) return;
+      if(!ok){ if(input) input.value = ''; return; }
       entries = newEntries; habilitations = newHabil; profile = newProfile;
       persist(); persistHabil();
       try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); }catch(e){}
-      document.getElementById('p-nom').value = profile.nom || '';
-      document.getElementById('p-matricule').value = profile.matricule || '';
-      document.getElementById('p-brigade').value = profile.brigade || '';
-      fillProfileExtras();
+      const extras = !Array.isArray(parsed) && parsed.extras && typeof parsed.extras === 'object' ? parsed.extras : null;
+      if(extras){
+        try{
+          const old = []; for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(isExtraKey(k)) old.push(k); }
+          old.forEach(k => localStorage.removeItem(k));
+          Object.keys(extras).forEach(k => { if(isExtraKey(k) && typeof extras[k] === 'string') localStorage.setItem(k, extras[k]); });
+        }catch(e){}
+      }
+      fillProfileForm();
       renderAll();
       status.textContent = '✓ Sauvegarde restaurée.';
       status.style.color = 'var(--vert)';
@@ -2576,6 +3084,7 @@ function importData(file){
       status.textContent = "Ce fichier n'est pas une sauvegarde valide.";
       status.style.color = 'var(--rouge)';
     }
+    if(input) input.value = '';
   };
   reader.readAsText(file);
 }
